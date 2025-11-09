@@ -1,14 +1,94 @@
 "use client";
 
-import { useEffect } from "react";
-import { Layer, Source, useMap } from "react-map-gl/mapbox";
+import { useEffect, useState, useRef } from "react";
+import { Layer, Source, useMap, Popup } from "react-map-gl/mapbox";
+import { IUCNBatteryIndicator } from "@/components/ui/IUCNBatteryIndicator";
 
 interface ConservedAreasLayerProps {
   visible: boolean;
 }
 
+interface PopupInfo {
+  longitude: number;
+  latitude: number;
+  name: string;
+  type: string;
+  iucn_category?: string;
+}
+
 export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
   const { current: map } = useMap();
+  const [popupInfo, setPopupInfo] = useState<PopupInfo | null>(null);
+  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Handle hover events with delay
+  useEffect(() => {
+    if (!map || !visible) return;
+
+    const handleMouseMove = (e: mapboxgl.MapMouseEvent) => {
+      const features = map.queryRenderedFeatures(e.point, {
+        layers: ["conserved-areas-fill"],
+      });
+
+      if (features.length > 0) {
+        map.getCanvas().style.cursor = "pointer";
+
+        // Clear any existing timeout
+        if (hoverTimeoutRef.current) {
+          clearTimeout(hoverTimeoutRef.current);
+        }
+
+        // Set new timeout for 1 second hover
+        hoverTimeoutRef.current = setTimeout(() => {
+          const feature = features[0];
+          const coordinates = e.lngLat;
+
+          // Debug: Log all properties to see what IUCN field exists
+          console.log("🔍 Conserved area properties:", feature.properties);
+
+          setPopupInfo({
+            longitude: coordinates.lng,
+            latitude: coordinates.lat,
+            name:
+              feature.properties?.NAME_E ||
+              feature.properties?.name ||
+              "Protected Area",
+            type:
+              feature.properties?.TYPE_E ||
+              feature.properties?.type ||
+              "Conservation Area",
+            iucn_category:
+              feature.properties?.IUCN_CAT || feature.properties?.iucn_category,
+          });
+        }, 1000); // 1 second delay
+      } else {
+        map.getCanvas().style.cursor = "";
+        if (hoverTimeoutRef.current) {
+          clearTimeout(hoverTimeoutRef.current);
+        }
+        setPopupInfo(null);
+      }
+    };
+
+    const handleMouseLeave = () => {
+      map.getCanvas().style.cursor = "";
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current);
+      }
+      setPopupInfo(null);
+    };
+
+    map.on("mousemove", handleMouseMove);
+    map.on("mouseleave", "conserved-areas-fill", handleMouseLeave);
+
+    return () => {
+      map.off("mousemove", handleMouseMove);
+      map.off("mouseleave", "conserved-areas-fill", handleMouseLeave);
+      if (hoverTimeoutRef.current) {
+        clearTimeout(hoverTimeoutRef.current);
+      }
+    };
+  }, [map, visible]);
 
   // Debug logging with detailed URL information
   useEffect(() => {
@@ -101,6 +181,35 @@ export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
         minzoom={0}
         maxzoom={22}
       />
+
+      {popupInfo && (
+        <Popup
+          longitude={popupInfo.longitude}
+          latitude={popupInfo.latitude}
+          closeButton={false}
+          closeOnClick={false}
+          offset={10}
+          className="conserved-area-popup"
+        >
+          <div className="p-2 min-w-[200px]">
+            <h3 className="font-semibold text-sm mb-1 text-emerald-700">
+              {popupInfo.name}
+            </h3>
+            <p className="text-xs text-muted-foreground mb-1">
+              <span className="font-medium">Type:</span> {popupInfo.type}
+            </p>
+            {popupInfo.iucn_category && (
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium">IUCN Category:</span>{" "}
+                  {popupInfo.iucn_category}
+                </p>
+                <IUCNBatteryIndicator category={popupInfo.iucn_category} />
+              </div>
+            )}
+          </div>
+        </Popup>
+      )}
     </Source>
   );
 }

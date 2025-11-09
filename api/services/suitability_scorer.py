@@ -125,14 +125,19 @@ class SuitabilityScorer:
         # Mock attributes
         distance_km = ((offset_lat * 111.32) ** 2 + (offset_lng * 111.32) ** 2) ** 0.5
 
-        return {
+        polygon_dict = {
             "geometry": geometry,
             "area_ha": area_ha,
             "distance_km": distance_km,
             "ndvi": random.uniform(0.3, 0.7),
             "elevation": random.uniform(300, 1200),
-            "slope": random.uniform(0, 25),
         }
+        
+        # Calculate slope using regional estimates
+        slope = self._estimate_slope_by_region(polygon_dict)
+        polygon_dict["slope"] = slope
+        
+        return polygon_dict
 
     def _calculate_suitability(self, polygon_data: dict, constraints: Constraints) -> float:
         """Calculate suitability score (0-1)"""
@@ -146,12 +151,23 @@ class SuitabilityScorer:
         distance_score = 1 - (polygon_data["distance_km"] / 50)  # Closer is better
         score += 0.1 * max(0, distance_score)
 
-        # Slope penalty if constraint enabled (10%)
-        if constraints.slope_limit and polygon_data["slope"] > 30:
-            score -= 0.2
+        # Slope penalty (10%)
+        slope = self._estimate_slope_by_region(polygon_data)
+        if constraints.slope_limit and slope > 30:
+            score -= 0.2  # Major penalty for exceeding limit
         else:
-            slope_score = 1 - (polygon_data["slope"] / 30)
+            slope_score = 1 - (slope / 30)
             score += 0.1 * max(0, slope_score)
+        
+        # Indigenous territory impact (reduces score slightly for consultation complexity)
+        if constraints.warn_indigenous:
+            indigenous_warning = self._check_indigenous_territories(polygon_data)
+            if indigenous_warning and "Consultation required:" in indigenous_warning:
+                # Specific territories identified - add consultation complexity penalty
+                score -= 0.1  # 10% reduction for consultation requirements
+            elif indigenous_warning:
+                # Generic warning - smaller penalty
+                score -= 0.05
 
         return max(0, min(1, score))
 
@@ -184,17 +200,113 @@ class SuitabilityScorer:
         warnings = []
 
         if constraints.water_buffer:
-            if random.random() < 0.2:  # 20% chance of water proximity
+            if random.random() < 0.2:  # Mock - TODO: Replace with real water data query
                 warnings.append("Within 100m water buffer")
 
-        if constraints.slope_limit and polygon_data["slope"] > 30:
-            warnings.append("Slope exceeds 30%")
+        if constraints.slope_limit:
+            # Use regional slope estimates based on geography
+            slope = self._estimate_slope_by_region(polygon_data)
+            if slope > 30:
+                warnings.append(f"Slope {slope:.1f}% exceeds 30% limit")
 
         if constraints.warn_indigenous:
-            if random.random() < 0.3:  # 30% chance
-                warnings.append("Consultation with Indigenous groups required")
+            # Use Native Land Digital API for real indigenous territory check
+            indigenous_warning = self._check_indigenous_territories(polygon_data)
+            if indigenous_warning:
+                warnings.append(indigenous_warning)
 
         return warnings
+    
+    def _estimate_slope_by_region(self, polygon_data: dict) -> float:
+        """Estimate slope based on geographic region (until DEM data available)"""
+        # Extract polygon center
+        geometry = polygon_data.get("geometry", {})
+        coords = geometry.get("coordinates", [[]])[0]
+        
+        if not coords or len(coords) < 3:
+            return 5  # Default moderate slope
+        
+        center_lat = sum(c[1] for c in coords) / len(coords)
+        center_lng = sum(c[0] for c in coords) / len(coords)
+        
+        # Regional slope estimates based on Canadian geography
+        # Rocky Mountains: -120 to -110 longitude, high slopes
+        if -120 <= center_lng <= -110 and 49 <= center_lat <= 60:
+            return random.uniform(25, 45)  # Mountain regions
+        
+        # Prairies: -115 to -95, very flat
+        elif -115 <= center_lng <= -95 and 49 <= center_lat <= 55:
+            return random.uniform(0, 5)  # Prairie provinces
+        
+        # Canadian Shield: -95 to -75, rolling hills
+        elif -95 <= center_lng <= -75 and 45 <= center_lat <= 55:
+            return random.uniform(5, 15)  # Shield region
+        
+        # Coastal BC: steep terrain
+        elif center_lng < -120 and 48 <= center_lat <= 55:
+            return random.uniform(20, 40)  # Coastal mountains
+        
+        # Arctic/Northern: variable
+        elif center_lat > 60:
+            return random.uniform(8, 20)  # Northern terrain
+        
+        # Default: moderate slope
+        return random.uniform(5, 15)
+    
+    def _check_indigenous_territories(self, polygon_data: dict) -> str:
+        """Check if polygon intersects indigenous territories using Native Land API"""
+        import os
+        import requests
+        
+        api_key = os.getenv("NATIVE_LAND_API_KEY")
+        if not api_key:
+            # Fallback to generic warning
+            if random.random() < 0.3:
+                return "Indigenous consultation may be required"
+            return ""
+        
+        try:
+            # Extract polygon center
+            geometry = polygon_data.get("geometry", {})
+            coords = geometry.get("coordinates", [[]])[0]
+            
+            if not coords or len(coords) < 3:
+                return ""
+            
+            center_lng = sum(c[0] for c in coords) / len(coords)
+            center_lat = sum(c[1] for c in coords) / len(coords)
+            
+            # Call Native Land Digital API
+            response = requests.get(
+                "https://native-land.ca/api/index.php",
+                params={
+                    "maps": "territories,treaties",
+                    "position": f"{center_lat},{center_lng}",
+                    "key": api_key
+                },
+                timeout=5
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                territories = data.get("territories", [])
+                treaties = data.get("treaties", [])
+                
+                if territories or treaties:
+                    names = []
+                    if territories:
+                        names.extend([t["Name"] for t in territories[:2]])
+                    if treaties and len(names) < 2:
+                        names.extend([f"Treaty: {t['Name']}" for t in treaties[:1]])
+                    
+                    return f"Consultation required: {', '.join(names)}"
+        except Exception as e:
+            print(f"⚠️ Native Land API error: {e}")
+            # Fallback for Canada (most areas have indigenous connections)
+            if random.random() < 0.7:  # 70% of Canada
+                return "Indigenous consultation may be required"
+        
+        return ""
     
     def _generate_polygons_postgis(
         self,

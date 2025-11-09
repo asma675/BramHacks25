@@ -53,7 +53,7 @@ function CreditBuilderContent() {
     useState<SuitabilityPolygon | null>(null);
   const [showConservedAreas, setShowConservedAreas] = useState(true);
   const [showIndigenousTerritories, setShowIndigenousTerritories] =
-    useState(true);
+    useState(false);
 
   // Load facility on mount
   useEffect(() => {
