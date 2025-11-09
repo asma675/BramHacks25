@@ -26,7 +26,12 @@ import { CorporateBenefitsCard } from "@/components/brief/components/CorporateBe
 function BriefContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
-  const [briefData, setBriefData] = useState<any>(null);
+  const [briefData, setBriefData] = useState<{
+    brief_markdown: string;
+    charts: any;
+    metadata: any;
+    impact_data?: any;
+  } | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   const facilityId = searchParams.get("facility");
@@ -45,7 +50,8 @@ function BriefContent() {
     setIsLoading(true);
     try {
       const polygonsData = sessionStorage.getItem("creditBuilderPolygons");
-      const projectType = sessionStorage.getItem("projectType") || "reforestation";
+      const projectType =
+        sessionStorage.getItem("projectType") || "reforestation";
       const bufferKm = sessionStorage.getItem("bufferKm") || "25";
 
       if (!polygonsData) {
@@ -87,7 +93,9 @@ function BriefContent() {
             <div className="animate-spin rounded-full h-16 w-16 border-b-4 border-primary mx-auto mb-4"></div>
             <Sparkles className="h-6 w-6 text-primary absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
           </div>
-          <p className="text-xl font-semibold mb-2">Generating AI-Powered Brief...</p>
+          <p className="text-xl font-semibold mb-2">
+            Generating AI-Powered Brief...
+          </p>
           <p className="text-sm text-muted-foreground">
             AI is analyzing facility data and offset sites
           </p>
@@ -122,7 +130,7 @@ function BriefContent() {
   // Prepare map data
   const facilityLat = briefData.metadata.facility_latitude || 51.0447; // Default to Calgary
   const facilityLng = briefData.metadata.facility_longitude || -114.0719;
-  
+
   const mapData = {
     facility: {
       latitude: facilityLat,
@@ -145,12 +153,13 @@ function BriefContent() {
   };
 
   // Prepare emissions trajectory data with safety checks
-  const emissionsTrajectoryData = briefData.charts?.credit_projection?.map((item: any) => ({
-    year: item.year,
-    baseline: briefData.metadata.facility_emissions_2023,  // Show baseline for all years
-    with_offset: briefData.metadata.facility_emissions_2023 - item.cumulative,  // Subtract cumulative offset
-    cumulative_removal: item.cumulative,
-  })) || [];
+  const emissionsTrajectoryData =
+    briefData.charts?.credit_projection?.map((item: any) => ({
+      year: item.year,
+      baseline: briefData.metadata.facility_emissions_2023, // Show baseline for all years
+      with_offset: briefData.metadata.facility_emissions_2023 - item.cumulative, // Subtract cumulative offset
+      cumulative_removal: item.cumulative,
+    })) || [];
 
   // Safe access to chart data
   const creditProjectionData = briefData.charts?.credit_projection || [];
@@ -165,7 +174,9 @@ function BriefContent() {
           Carbon Offset Impact Dashboard
         </h1>
         <p className="text-xl text-muted-foreground">
-          {briefData.metadata.facility_name} • {briefData.metadata.project_type.charAt(0).toUpperCase() + briefData.metadata.project_type.slice(1)}
+          {briefData.metadata.facility_name} •{" "}
+          {briefData.metadata.project_type.charAt(0).toUpperCase() +
+            briefData.metadata.project_type.slice(1)}
         </p>
         <p className="text-sm text-muted-foreground mt-2">
           Generated {new Date(briefData.metadata.generated_at).toLocaleString()}
@@ -185,8 +196,8 @@ function BriefContent() {
 
         {/* SDG Alignment - Full Width */}
         <BentoItem colSpan={4}>
-          <SDGAlignment 
-            projectType={briefData.metadata.project_type} 
+          <SDGAlignment
+            projectType={briefData.metadata.project_type}
             metrics={sdgMetrics}
           />
         </BentoItem>
@@ -215,14 +226,18 @@ function BriefContent() {
         {/* Emissions Detail Grid - Full Width */}
         {briefData.impact_data?.emissions_detail && (
           <BentoItem colSpan={4}>
-            <EmissionsDetailGrid data={briefData.impact_data.emissions_detail} />
+            <EmissionsDetailGrid
+              data={briefData.impact_data.emissions_detail}
+            />
           </BentoItem>
         )}
 
         {/* Corporate Benefits Card - Full Width */}
         <BentoItem colSpan={4}>
-          <CorporateBenefitsCard 
-            industryType={briefData.metadata.facility_industry || "Industrial Facility"} 
+          <CorporateBenefitsCard
+            industryType={
+              briefData.metadata.facility_industry || "Industrial Facility"
+            }
             facilityName={briefData.metadata.facility_name}
           />
         </BentoItem>
@@ -236,7 +251,11 @@ function BriefContent() {
               description="Projected facility emissions with offset impact over 20 years"
               data={emissionsTrajectoryData}
               dataKeys={[
-                { key: "baseline", label: "Baseline Emissions", color: "#ef4444" },
+                {
+                  key: "baseline",
+                  label: "Baseline Emissions",
+                  color: "#ef4444",
+                },
                 { key: "with_offset", label: "With Offsets", color: "#10b981" },
               ]}
             />
@@ -252,7 +271,11 @@ function BriefContent() {
               description="20-year carbon credit accumulation"
               data={creditProjectionData}
               dataKeys={[
-                { key: "cumulative", label: "Cumulative Credits", color: "#22c55e" },
+                {
+                  key: "cumulative",
+                  label: "Cumulative Credits",
+                  color: "#22c55e",
+                },
               ]}
             />
           </BentoItem>
@@ -292,11 +315,11 @@ function BriefContent() {
             </p>
           </div>
           <Badge className="text-lg px-4 py-2">
-            {briefData.metadata.project_type.charAt(0).toUpperCase() + 
-             briefData.metadata.project_type.slice(1)}
+            {briefData.metadata.project_type.charAt(0).toUpperCase() +
+              briefData.metadata.project_type.slice(1)}
           </Badge>
         </div>
-        
+
         <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
           <div>
             <p className="font-medium text-foreground mb-1">Generated:</p>
@@ -311,79 +334,128 @@ function BriefContent() {
 
       {/* AI-Generated Brief with improved markdown */}
       <div className="prose prose-slate dark:prose-invert prose-lg max-w-none mb-12">
-        <ReactMarkdown 
+        <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
-            h1: ({node, ...props}) => (
-              <h1 className="text-4xl font-bold mt-12 mb-6 pb-3 border-b-2 border-primary text-foreground" {...props} />
+            h1: (props) => (
+              <h1
+                className="text-4xl font-bold mt-12 mb-6 pb-3 border-b-2 border-primary text-foreground"
+                {...props}
+              />
             ),
-            h2: ({node, ...props}) => (
-              <h2 className="text-3xl font-bold mt-10 mb-5 text-foreground" {...props} />
+            h2: (props) => (
+              <h2
+                className="text-3xl font-bold mt-10 mb-5 text-foreground"
+                {...props}
+              />
             ),
-            h3: ({node, ...props}) => (
-              <h3 className="text-2xl font-semibold mt-8 mb-4 text-foreground" {...props} />
+            h3: (props) => (
+              <h3
+                className="text-2xl font-semibold mt-8 mb-4 text-foreground"
+                {...props}
+              />
             ),
-            h4: ({node, ...props}) => (
-              <h4 className="text-xl font-semibold mt-6 mb-3 text-foreground" {...props} />
+            h4: (props) => (
+              <h4
+                className="text-xl font-semibold mt-6 mb-3 text-foreground"
+                {...props}
+              />
             ),
-            h5: ({node, ...props}) => (
-              <h5 className="text-lg font-medium mt-4 mb-2 text-foreground" {...props} />
+            h5: (props) => (
+              <h5
+                className="text-lg font-medium mt-4 mb-2 text-foreground"
+                {...props}
+              />
             ),
-            h6: ({node, ...props}) => (
-              <h6 className="text-base font-medium mt-3 mb-2 text-foreground" {...props} />
+            h6: (props) => (
+              <h6
+                className="text-base font-medium mt-3 mb-2 text-foreground"
+                {...props}
+              />
             ),
-            p: ({node, ...props}) => (
-              <p className="mb-5 leading-relaxed text-base text-foreground/90" {...props} />
+            p: (props) => (
+              <p
+                className="mb-5 leading-relaxed text-base text-foreground/90"
+                {...props}
+              />
             ),
-            ul: ({node, ...props}) => (
-              <ul className="list-disc ml-6 mb-6 space-y-2.5 text-foreground/90" {...props} />
+            ul: (props) => (
+              <ul
+                className="list-disc ml-6 mb-6 space-y-2.5 text-foreground/90"
+                {...props}
+              />
             ),
-            ol: ({node, ...props}) => (
-              <ol className="list-decimal ml-6 mb-6 space-y-2.5 text-foreground/90" {...props} />
+            ol: (props) => (
+              <ol
+                className="list-decimal ml-6 mb-6 space-y-2.5 text-foreground/90"
+                {...props}
+              />
             ),
-            li: ({node, ...props}) => (
-              <li className="leading-relaxed pl-1" {...props} />
-            ),
-            strong: ({node, ...props}) => (
+            li: (props) => <li className="leading-relaxed pl-1" {...props} />,
+            strong: (props) => (
               <strong className="font-bold text-foreground" {...props} />
             ),
-            em: ({node, ...props}) => (
+            em: (props) => (
               <em className="italic text-foreground/80" {...props} />
             ),
-            table: ({node, ...props}) => (
+            table: (props) => (
               <div className="my-8 overflow-x-auto">
-                <table className="w-full border-collapse border border-border rounded-lg" {...props} />
+                <table
+                  className="w-full border-collapse border border-border rounded-lg"
+                  {...props}
+                />
               </div>
             ),
-            thead: ({node, ...props}) => (
-              <thead className="bg-muted/80" {...props} />
+            thead: (props) => <thead className="bg-muted/80" {...props} />,
+            th: (props) => (
+              <th
+                className="border border-border px-4 py-3 text-left font-bold text-foreground"
+                {...props}
+              />
             ),
-            th: ({node, ...props}) => (
-              <th className="border border-border px-4 py-3 text-left font-bold text-foreground" {...props} />
+            td: (props) => (
+              <td
+                className="border border-border px-4 py-3 text-foreground/90"
+                {...props}
+              />
             ),
-            td: ({node, ...props}) => (
-              <td className="border border-border px-4 py-3 text-foreground/90" {...props} />
-            ),
-            tr: ({node, ...props}) => (
+            tr: (props) => (
               <tr className="hover:bg-muted/50 transition-colors" {...props} />
             ),
-            blockquote: ({node, ...props}) => (
-              <blockquote className="border-l-4 border-primary bg-primary/5 pl-6 pr-4 py-4 my-6 rounded-r-lg" {...props}>
-                <div className="text-foreground/90 italic" {...props.children} />
+            blockquote: ({ children, ...props }) => (
+              <blockquote
+                className="border-l-4 border-primary bg-primary/5 pl-6 pr-4 py-4 my-6 rounded-r-lg"
+                {...props}
+              >
+                <div className="text-foreground/90 italic">{children}</div>
               </blockquote>
             ),
-            hr: ({node, ...props}) => (
+            hr: (props) => (
               <hr className="my-8 border-t-2 border-border" {...props} />
             ),
-            code: ({node, inline, ...props}: any) => 
-              inline ? 
-                <code className="bg-muted/80 px-2 py-1 rounded text-sm font-mono text-foreground border border-border/50" {...props} /> :
-                <code className="block bg-muted/50 p-5 rounded-lg my-6 overflow-x-auto font-mono text-sm border border-border" {...props} />,
-            pre: ({node, ...props}) => (
-              <pre className="bg-muted/50 p-5 rounded-lg my-6 overflow-x-auto border border-border" {...props} />
+            code: (props: any) =>
+              props.inline ? (
+                <code
+                  className="bg-muted/80 px-2 py-1 rounded text-sm font-mono text-foreground border border-border/50"
+                  {...props}
+                />
+              ) : (
+                <code
+                  className="block bg-muted/50 p-5 rounded-lg my-6 overflow-x-auto font-mono text-sm border border-border"
+                  {...props}
+                />
+              ),
+            pre: (props) => (
+              <pre
+                className="bg-muted/50 p-5 rounded-lg my-6 overflow-x-auto border border-border"
+                {...props}
+              />
             ),
-            a: ({node, ...props}) => (
-              <a className="text-primary hover:text-primary/80 underline font-medium transition-colors" {...props} />
+            a: (props) => (
+              <a
+                className="text-primary hover:text-primary/80 underline font-medium transition-colors"
+                {...props}
+              />
             ),
           }}
         >
@@ -394,9 +466,13 @@ function BriefContent() {
       {/* Footer */}
       <div className="text-center text-sm text-muted-foreground pt-8 border-t">
         <p className="mb-2">Generated by Lythos Carbon Intelligence Platform</p>
-        <p className="mb-2">AI-Powered Analysis • Real-time Spatial Analysis • Regulatory Compliance</p>
+        <p className="mb-2">
+          AI-Powered Analysis • Real-time Spatial Analysis • Regulatory
+          Compliance
+        </p>
         <p className="text-xs">
-          This brief is generated using AI analysis and should be reviewed by qualified professionals
+          This brief is generated using AI analysis and should be reviewed by
+          qualified professionals
         </p>
       </div>
     </div>
@@ -417,13 +493,17 @@ function BriefContent() {
               <Sparkles className="h-3 w-3" />
               AI-Generated
             </Badge>
-            
+
             <div className="flex gap-2">
               <Button variant="outline" size="sm" onClick={handleDownloadPDF}>
                 <Download className="h-4 w-4 mr-2" />
                 Download PDF
               </Button>
-              <Button variant="outline" size="sm" onClick={() => window.print()}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => window.print()}
+              >
                 <Printer className="h-4 w-4 mr-2" />
                 Print
               </Button>
@@ -434,7 +514,7 @@ function BriefContent() {
 
       {/* Main Content with Tabs */}
       <div className="max-w-7xl mx-auto p-6 md:p-8 print:p-12">
-        <BriefTabs 
+        <BriefTabs
           visualDashboard={visualDashboard}
           formalBrief={formalBrief}
         />
@@ -468,4 +548,3 @@ export default function BriefPage() {
     </Suspense>
   );
 }
-

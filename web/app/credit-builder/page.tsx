@@ -132,6 +132,11 @@ function CreditBuilderContent() {
       return;
     }
 
+    if (!facility) {
+      toast.error("Facility data not loaded");
+      return;
+    }
+
     // Store data for brief generation
     sessionStorage.setItem("creditBuilderPolygons", JSON.stringify(polygons));
     sessionStorage.setItem("projectType", projectType);

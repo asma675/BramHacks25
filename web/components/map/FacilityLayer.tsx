@@ -34,7 +34,7 @@ export function FacilityLayer({ facilities, onFacilityClick }: FacilityLayerProp
         
         if (source && 'getClusterExpansionZoom' in source) {
           source.getClusterExpansionZoom(clusterId, (err, zoom) => {
-            if (err) return;
+            if (err || zoom === null) return;
             
             const coordinates = (clusterFeatures[0].geometry as any).coordinates;
             map.easeTo({
