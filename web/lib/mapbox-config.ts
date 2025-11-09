@@ -1,0 +1,34 @@
+export const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN || "";
+
+export const MAP_STYLES = {
+  dark: "mapbox://styles/mapbox/dark-v11",
+  satellite: "mapbox://styles/mapbox/satellite-streets-v12",
+  topo: "mapbox://styles/mapbox/outdoors-v12",
+} as const;
+
+export type MapStyle = keyof typeof MAP_STYLES;
+
+export const DEFAULT_MAP_STYLE: MapStyle = "dark";
+
+export const CANADA_CENTER: [number, number] = [-96.0, 56.1304];
+export const CANADA_ZOOM = 4;
+
+// Emissions color scale based on CO2e tonnes
+export const getEmissionColor = (co2eTonnes: number): string => {
+  if (co2eTonnes < 50000) return "#3b82f6"; // blue - low
+  if (co2eTonnes < 100000) return "#f59e0b"; // amber - medium
+  return "#ef4444"; // red - high
+};
+
+// Emissions circle radius based on CO2e tonnes
+export const getEmissionRadius = (co2eTonnes: number): number => {
+  return Math.sqrt(co2eTonnes) / 100;
+};
+
+// Suitability color scale (0-1)
+export const getSuitabilityColor = (score: number): string => {
+  if (score < 0.4) return "#fef3c7"; // amber-100 - low
+  if (score < 0.7) return "#86efac"; // green-300 - medium
+  return "#10b981"; // green-500 - high
+};
+
