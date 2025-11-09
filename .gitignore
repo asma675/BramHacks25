@@ -9,10 +9,23 @@ api/__pycache__
 api/.env
 
 *.pyc
-
+*/**/*.pyc
 
 # Ignore all Markdown files
 *.md
+
+*/**.sql
+*/**/**.sql
+
+*.csv
+*/**/*.csv
+
+api/data
+
+scripts
+
+*.txt
+*/**/*.txt
 
 # But do not ignore README.md
 !README.md
