@@ -6,7 +6,43 @@ web/.env.local
 # Python
 api/.venv
 api/__pycache__
+api/scripts/__pycache__
+api/scripts/data/__pycache__
+api/scripts/data/ghgrp/__pycache__
+api/models/__pycache__
+api/routers/__pycache__
+api/services/__pycache__
+api/tests/__pycache__
+
 api/.env
+
+__pycache__/
+*.pyc
+
+*/**/*.pyc
+**/*.pyc
+
+# Ignore all Markdown files
+*.md
+
+*/**.sql
+*/**/**.sql
+
+*.csv
+*/**/*.csv
+
+api/data
+
+scripts
+
+*.txt
+*/**/*.txt
+
+# But do not ignore README.md
+!README.md
+
+# Pre-processing map tiles folder
+extra
 
 # OS
 .DS_Store
