@@ -9,16 +9,39 @@
  * @returns Protection level from 1 (least protected) to 7 (most protected)
  */
 export function mapIUCNToScale(category: string): number {
+  if (!category) return 0;
+  
+  // Trim and normalize the category string
+  const normalized = category.toString().trim().toUpperCase();
+  
   const mapping: Record<string, number> = {
-    'Ia': 7, 'IA': 7,
-    'Ib': 6, 'IB': 6,
+    'IA': 7, 'I A': 7, '1A': 7,
+    'IB': 6, 'I B': 6, '1B': 6,
     'II': 5, '2': 5,
     'III': 4, '3': 4,
     'IV': 3, '4': 3,
     'V': 2, '5': 2,
     'VI': 1, '6': 1,
+    
+    // Additional variations
+    'I-A': 7, 'CATEGORY IA': 7,
+    'I-B': 6, 'CATEGORY IB': 6,
+    'CATEGORY II': 5, 'CAT II': 5,
+    'CATEGORY III': 4, 'CAT III': 4,
+    'CATEGORY IV': 3, 'CAT IV': 3,
+    'CATEGORY V': 2, 'CAT V': 2,
+    'CATEGORY VI': 1, 'CAT VI': 1,
   };
-  return mapping[category] || 0;
+  
+  const result = mapping[normalized];
+  
+  // Debug: Log unmapped categories
+  if (result === undefined) {
+    console.warn('⚠️ Unmapped IUCN category:', category);
+    return 0;
+  }
+  
+  return result;
 }
 
 /**

@@ -13,6 +13,9 @@ export function IUCNBatteryIndicator({ category }: IUCNBatteryIndicatorProps) {
   const color = getIUCNColor(level);
   const totalBoxes = 7;
 
+  // Don't render if level is 0 (unmapped category)
+  if (level === 0) return null;
+
   return (
     <div className="flex items-center gap-1 mt-1">
       <div className="flex gap-0.5">
