@@ -141,6 +141,20 @@ class ApiClient {
     return this.fetch(`/api/facilities/${facilityId}/indigenous-check`);
   }
 
+  // Projects endpoints
+  async generateBrief(request: {
+    facility_id: string;
+    project_type: string;
+    selected_polygon_ids: string[];
+    all_polygons: any[];
+    buffer_km: number;
+  }): Promise<any> {
+    return this.fetch(`/api/projects/generate-brief`, {
+      method: "POST",
+      body: JSON.stringify(request),
+    });
+  }
+
   // Geospatial endpoints
   async getProtectedAreas(
     bounds: [number, number, number, number]

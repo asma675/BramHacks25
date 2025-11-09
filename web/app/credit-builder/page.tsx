@@ -132,11 +132,14 @@ function CreditBuilderContent() {
       return;
     }
 
-    // For now, just show a success message
-    // In a full implementation, this would navigate to the brief page
-    toast.success("Brief generation coming soon!", {
-      description: `${selectedPolygonIds.size} site(s) selected for offset project.`,
-    });
+    // Store data for brief generation
+    sessionStorage.setItem("creditBuilderPolygons", JSON.stringify(polygons));
+    sessionStorage.setItem("projectType", projectType);
+    sessionStorage.setItem("bufferKm", bufferKm.toString());
+    
+    // Navigate to brief page
+    const selectedIdsArray = Array.from(selectedPolygonIds);
+    router.push(`/brief?facility=${facility.id}&sites=${selectedIdsArray.join(',')}`);
   };
 
   const totalEstimatedCredits = polygons
