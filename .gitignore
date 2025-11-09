@@ -16,7 +16,9 @@ api/tests/__pycache__
 
 api/.env
 
+__pycache__/
 *.pyc
+
 */**/*.pyc
 **/*.pyc
 
