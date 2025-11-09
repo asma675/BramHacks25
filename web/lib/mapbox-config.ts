@@ -26,10 +26,11 @@ export const getEmissionRadius = (co2eTonnes: number): number => {
 };
 
 // Suitability color scale (0-1)
+// Using yellow-green gradient to distinguish from emerald conserved areas
 export const getSuitabilityColor = (score: number): string => {
-  if (score < 0.4) return "#fef3c7"; // amber-100 - low
-  if (score < 0.7) return "#86efac"; // green-300 - medium
-  return "#10b981"; // green-500 - high
+  if (score < 0.4) return "#eab308"; // yellow-500 - needs improvement
+  if (score < 0.7) return "#84cc16"; // lime-500 - good potential
+  return "#22c55e"; // green-500 - excellent (distinct from emerald conserved areas)
 };
 
 // Generate Mapbox Static API URL for satellite imagery

@@ -136,3 +136,32 @@
     @apply bg-background text-foreground;
   }
 }
+
+/* Custom styles for map layer popups */
+.conserved-area-popup .mapboxgl-popup-content,
+.indigenous-territory-popup .mapboxgl-popup-content {
+  @apply rounded-lg shadow-lg border border-border bg-card/95 backdrop-blur-sm;
+  padding: 0 !important;
+}
+
+.conserved-area-popup .mapboxgl-popup-tip,
+.indigenous-territory-popup .mapboxgl-popup-tip {
+  @apply border-border;
+}
+
+/* Smooth fade-in animation for popups */
+.conserved-area-popup,
+.indigenous-territory-popup {
+  animation: fadeIn 0.2s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
