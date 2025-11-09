@@ -7,8 +7,9 @@ Sustainability intelligence for industrial facilities. Find, assess, and generat
 ## 🎯 What is Lythos?
 
 Lythos helps sustainability consultants and EHS managers:
+
 - **Discover** high-emission facilities across Canada
-- **Analyze** emissions trends and regulatory compliance  
+- **Analyze** emissions trends and regulatory compliance
 - **Generate** ranked offset site polygons with credit estimates
 - **Export** defensible feasibility reports for ECCC submission
 
@@ -19,6 +20,7 @@ Built for professionals who need to produce **defensible offset feasibility asse
 ## 🚀 Quick Start
 
 ### Prerequisites
+
 - Node.js 18+
 - Python 3.10+
 - Mapbox account (free tier)
@@ -52,6 +54,7 @@ npm run dev
 ## 🏗️ Architecture
 
 ### Frontend
+
 - **Framework**: Next.js 16 (App Router)
 - **UI**: shadcn/ui + Tailwind CSS v4
 - **Maps**: Mapbox GL JS
@@ -59,6 +62,7 @@ npm run dev
 - **State**: React hooks + Supabase realtime
 
 ### Backend
+
 - **API**: FastAPI (Python)
 - **Database**: Supabase PostgreSQL + PostGIS
 - **Geospatial**: PostGIS spatial queries
@@ -67,6 +71,7 @@ npm run dev
 - **Edge**: Supabase Edge Functions (NDVI processing)
 
 ### Data Sources (Production)
+
 - **GHGRP**: Facility emissions (Environment Canada)
 - **CPCAD**: Protected areas database
 - **OBPS**: Compliance facility list
@@ -77,13 +82,13 @@ npm run dev
 
 ## 📖 Documentation
 
-| Guide | Purpose | Time |
-|-------|---------|------|
-| **SETUP.md** | Initial MVP setup | 10 min |
-| **SUPABASE_SETUP.md** | Supabase project creation | 15 min |
-| **SUPABASE_QUICKSTART.md** | Full integration guide | 30 min |
-| **DEPLOYMENT_GUIDE.md** | Production deployment | 60 min |
-| **INTEGRATION_STATUS.md** | Implementation checklist | 5 min |
+| Guide                      | Purpose                   | Time   |
+| -------------------------- | ------------------------- | ------ |
+| **SETUP.md**               | Initial MVP setup         | 10 min |
+| **SUPABASE_SETUP.md**      | Supabase project creation | 15 min |
+| **SUPABASE_QUICKSTART.md** | Full integration guide    | 30 min |
+| **DEPLOYMENT_GUIDE.md**    | Production deployment     | 60 min |
+| **INTEGRATION_STATUS.md**  | Implementation checklist  | 5 min  |
 
 **Start here**: `SETUP.md` for local MVP, then `SUPABASE_QUICKSTART.md` for production.
 
@@ -92,6 +97,7 @@ npm run dev
 ## 🎨 Features
 
 ### Page 1: Map Discovery (`/map`)
+
 - Full-screen Mapbox with 3 map styles (dark/satellite/topo)
 - Facility markers sized by emissions
 - Search with autocomplete
@@ -100,6 +106,7 @@ npm run dev
 - Protected area warnings
 
 ### Page 2: Facility Detail (`/facility/[id]`)
+
 - 5-year emissions trend chart
 - Co-pollutants analysis (NOx, SOx, PM2.5, VOCs)
 - OBPS status and compliance info
@@ -107,6 +114,7 @@ npm run dev
 - Export facility profile (JSON)
 
 ### Page 3: Credit Builder (`/credit-builder`)
+
 - Project type selector (🌲 Reforestation / 🌾 Wetland / 🌿 Grassland)
 - Buffer distance slider (0-50 km)
 - Constraint toggles (CPCAD, water, slope, infrastructure)
@@ -116,6 +124,7 @@ npm run dev
 - Selection counter and brief generation
 
 ### Additional Features
+
 - User authentication and project management
 - Real-time project updates
 - Satellite data integration
@@ -127,6 +136,7 @@ npm run dev
 ## 📊 Sample Data
 
 ### Mock Facilities (Included)
+
 1. **Syncrude Canada** (AB) - 21.5M tCO₂e
 2. **Vale Canada** (ON) - 3.2M tCO₂e
 3. **SaskPower** (SK) - 4.8M tCO₂e
@@ -134,7 +144,9 @@ npm run dev
 5. **Canadian Natural Resources** (AB) - 18.2M tCO₂e
 
 ### Real Data (Optional)
+
 Download and load:
+
 - GHGRP: 500+ facilities
 - CPCAD: 10,000+ protected areas
 - Emissions: 5 years (2019-2023)
@@ -179,11 +191,13 @@ BramHacks25/
 ## 🔄 Data Flow
 
 ### Without Supabase (Demo Mode)
+
 ```
 User → Frontend → FastAPI → Mock Data → Response
 ```
 
 ### With Supabase (Production)
+
 ```
 User → Frontend → FastAPI → Supabase PostgreSQL/PostGIS → Response
                            ↓
@@ -197,6 +211,7 @@ User → Frontend → FastAPI → Supabase PostgreSQL/PostGIS → Response
 ## 🛠️ Development
 
 ### Run Backend
+
 ```bash
 cd api
 pip install -r requirements.txt
@@ -206,6 +221,7 @@ uvicorn main:app --reload --port 8000
 API docs: http://localhost:8000/docs
 
 ### Run Frontend
+
 ```bash
 cd web
 npm install
@@ -215,6 +231,7 @@ npm run dev
 App: http://localhost:3000
 
 ### Load Mock Data (Supabase)
+
 ```bash
 cd api
 python scripts/load_ghgrp_data.py --mock
@@ -222,6 +239,7 @@ python scripts/load_cpcad_data.py --mock
 ```
 
 ### Test Supabase Integration
+
 ```bash
 cd api
 python scripts/test_supabase_integration.py
@@ -232,18 +250,21 @@ python scripts/test_supabase_integration.py
 ## 🌐 Deployment
 
 ### Frontend → Vercel
+
 ```bash
 cd web
 vercel --prod
 ```
 
 ### Backend → Railway
+
 ```bash
 cd api
 railway up
 ```
 
 ### Database → Supabase
+
 - Create project at https://supabase.com
 - Run migrations from `api/supabase_migrations/`
 - Load data with loader scripts
@@ -255,6 +276,7 @@ See **DEPLOYMENT_GUIDE.md** for full instructions.
 ## 📚 API Endpoints
 
 ### Facilities
+
 - `GET /api/facilities` - List facilities (filterable)
 - `GET /api/facilities/search?q=` - Search
 - `GET /api/facilities/{id}` - Facility details
@@ -263,11 +285,13 @@ See **DEPLOYMENT_GUIDE.md** for full instructions.
 - `GET /api/facilities/{id}/obps-status` - Compliance
 
 ### Suitability Analysis
+
 - `POST /api/suitability/analyze` - Generate ranked sites
 - `GET /api/suitability/polygon/{id}/thumbnail` - Site thumbnail
 - `GET /api/protected-areas?bounds=` - CPCAD in viewport
 
 ### User Projects (requires auth)
+
 - `POST /api/projects` - Create project
 - `GET /api/projects` - List user projects
 - `GET /api/projects/{id}` - Project details
@@ -281,6 +305,7 @@ Full API docs: http://localhost:8000/docs
 ## 🔐 Environment Variables
 
 ### Backend (`api/.env`)
+
 ```env
 SUPABASE_URL=https://xxx.supabase.co
 SUPABASE_KEY=eyJ...
@@ -288,6 +313,7 @@ SUPABASE_SERVICE_KEY=eyJ...
 ```
 
 ### Frontend (`web/.env.local`)
+
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://xxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJ...
@@ -302,12 +328,14 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 ## 🧪 Testing
 
 ### Integration Tests
+
 ```bash
 cd api
 python scripts/test_supabase_integration.py
 ```
 
 ### Manual Testing Flow
+
 1. Visit http://localhost:3000
 2. Click "Get Started"
 3. Search for "Syncrude"
@@ -320,42 +348,46 @@ python scripts/test_supabase_integration.py
 
 ## 📦 Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | Next.js 16, TypeScript, Tailwind CSS v4 |
-| UI Components | shadcn/ui (Radix UI) |
-| Maps | Mapbox GL JS, react-map-gl |
-| Charts | Recharts |
-| Backend API | FastAPI (Python) |
-| Database | Supabase PostgreSQL + PostGIS |
-| Auth | Supabase Auth + RLS |
-| Storage | Supabase Storage |
-| Edge Functions | Deno (Supabase) |
-| Geospatial | PostGIS, GeoPandas, Shapely |
-| Data Sources | GHGRP, CPCAD, OBPS, Sentinel-2 |
+| Layer          | Technology                              |
+| -------------- | --------------------------------------- |
+| Frontend       | Next.js 16, TypeScript, Tailwind CSS v4 |
+| UI Components  | shadcn/ui (Radix UI)                    |
+| Maps           | Mapbox GL JS, react-map-gl              |
+| Charts         | Recharts                                |
+| Backend API    | FastAPI (Python)                        |
+| Database       | Supabase PostgreSQL + PostGIS           |
+| Auth           | Supabase Auth + RLS                     |
+| Storage        | Supabase Storage                        |
+| Edge Functions | Deno (Supabase)                         |
+| Geospatial     | PostGIS, GeoPandas, Shapely             |
+| Data Sources   | GHGRP, CPCAD, OBPS, Sentinel-2          |
 
 ---
 
 ## 🎓 How It Works
 
 ### 1. Facility Discovery
+
 - Load GHGRP facility emissions from Supabase
 - Display on Mapbox with circle markers sized by CO2e
 - Search filters by province, NAICS code, emission threshold
 
 ### 2. Emissions Analysis
+
 - Query 5-year historical emissions from PostgreSQL
 - Calculate year-over-year changes
 - Flag anomalies vs peer facilities
 - Show OBPS compliance status
 
 ### 3. Suitability Analysis
+
 - Call PostGIS function `generate_suitable_sites()`
 - Check spatial intersections with CPCAD protected areas
 - Calculate suitability scores using NDVI, slope, distance
 - Rank sites by estimated carbon credits
 
 ### 4. Credit Estimation
+
 - Formula: `Credits = Area × SeqFactor × Permanence × Survival × 100`
 - Project-type specific factors (reforestation/wetland/grassland)
 - Uncertainty range (low/mid/high estimates)
@@ -366,18 +398,21 @@ python scripts/test_supabase_integration.py
 ## 🌍 Real Data Integration
 
 ### GHGRP Facilities
+
 **Source**: Environment and Climate Change Canada  
 **URL**: https://open.canada.ca/data/en/dataset/a8ba14b7-7f23-462a-bdbb-83b0ef629823  
 **Format**: CSV  
 **Loader**: `python scripts/load_ghgrp_data.py --csv <path>`
 
 ### CPCAD Protected Areas
+
 **Source**: Environment and Climate Change Canada  
 **URL**: https://open.canada.ca/data/en/dataset/6c343726-1e9e-4d7f-a5d7-b8f0f6053b97  
 **Format**: GeoJSON/Shapefile  
 **Loader**: `python scripts/load_cpcad_data.py --geojson <path>`
 
 ### Sentinel-2 NDVI
+
 **Source**: Google Earth Engine  
 **Setup**: Requires GEE service account  
 **Edge Function**: `supabase/functions/calculate-ndvi/`
@@ -387,12 +422,14 @@ python scripts/test_supabase_integration.py
 ## 📈 Performance
 
 ### With Mock Data
+
 - Initial load: <2 seconds
 - Search: <100ms
 - Facility detail: <200ms
 - Suitability analysis: <500ms
 
 ### With Supabase + Real Data
+
 - Initial load: <3 seconds
 - Search: <50ms (full-text index)
 - Facility detail: <150ms (optimized joins)
@@ -427,6 +464,7 @@ Built for BramHacks 2025 Hackathon
 ## 🤝 Contributing
 
 This is a hackathon project. For production use:
+
 1. Download real GHGRP and CPCAD data
 2. Set up Supabase project
 3. Configure Google Earth Engine for satellite data
@@ -448,15 +486,17 @@ This is a hackathon project. For production use:
 ## 🎉 What's Included
 
 ### MVP (Working Now)
+
 ✅ 3 core pages (Map, Detail, Credit Builder)  
 ✅ 5 sample facilities with emissions  
 ✅ Interactive Mapbox map  
 ✅ Emissions trend charts  
 ✅ Suitability polygon generation  
 ✅ Credit estimation with formulas  
-✅ Professional UI/UX  
+✅ Professional UI/UX
 
 ### Supabase Integration (Ready to Activate)
+
 ✅ PostgreSQL database with PostGIS  
 ✅ 10 PostGIS spatial functions  
 ✅ 5 database migration files  
@@ -466,14 +506,15 @@ This is a hackathon project. For production use:
 ✅ Edge Function for NDVI  
 ✅ Storage buckets  
 ✅ Performance optimizations  
-✅ Integration test suite  
+✅ Integration test suite
 
 ### Future Enhancements
+
 🔄 Page 4: Brief generation (PDF export)  
 🔄 Page 5: Monitoring dashboard (NDVI alerts)  
 🔄 Real Sentinel-2 imagery  
 🔄 ML suitability model  
-🔄 Mobile app  
+🔄 Mobile app
 
 ---
 
