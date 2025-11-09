@@ -77,49 +77,47 @@ export function FacilitySearch({ onFacilitySelect, className }: FacilitySearchPr
       </div>
 
       {isOpen && results.length > 0 && (
-        <Card className="absolute top-full mt-2 w-full max-w-md z-50 p-0 shadow-lg">
-          <ScrollArea className="max-h-[400px]">
-            <div className="p-2">
-              {results.map((facility) => (
-                <button
-                  key={facility.id}
-                  onClick={() => handleSelect(facility)}
-                  className="w-full text-left p-3 hover:bg-accent rounded-md transition-colors"
-                >
-                  <div className="flex items-start gap-3">
-                    <Building2
-                      className="h-5 w-5 mt-0.5 flex-shrink-0"
-                      style={{ color: getEmissionColor(facility.co2e_2023) }}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="font-medium text-sm mb-1 truncate">{facility.name}</div>
-                      <div className="flex items-center gap-2 mb-1 flex-wrap">
-                        <Badge variant="secondary" className="text-xs">
-                          {facility.id}
-                        </Badge>
-                        <Badge variant="outline" className="text-xs">
-                          {facility.province}
-                        </Badge>
-                        <Badge
-                          variant="outline"
-                          className="text-xs"
-                          style={{
-                            backgroundColor: getEmissionColor(facility.co2e_2023) + "20",
-                          }}
-                        >
-                          {formatEmissions(facility.co2e_2023)} tCO₂e
-                        </Badge>
-                      </div>
-                      <div className="text-xs text-muted-foreground flex items-center gap-1">
-                        <MapPin className="h-3 w-3" />
-                        {facility.naics_description}
-                      </div>
+        <Card className="absolute top-full mt-2 w-full max-w-md z-50 shadow-lg max-h-[400px] overflow-y-auto">
+          <div className="p-2">
+            {results.map((facility) => (
+              <button
+                key={facility.id}
+                onClick={() => handleSelect(facility)}
+                className="w-full text-left p-3 hover:bg-accent rounded-md transition-colors"
+              >
+                <div className="flex items-start gap-3">
+                  <Building2
+                    className="h-5 w-5 mt-0.5 flex-shrink-0"
+                    style={{ color: getEmissionColor(facility.co2e_2023) }}
+                  />
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-sm mb-1 truncate">{facility.name}</div>
+                    <div className="flex items-center gap-2 mb-1 flex-wrap">
+                      <Badge variant="secondary" className="text-xs">
+                        {facility.id}
+                      </Badge>
+                      <Badge variant="outline" className="text-xs">
+                        {facility.province}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className="text-xs"
+                        style={{
+                          backgroundColor: getEmissionColor(facility.co2e_2023) + "20",
+                        }}
+                      >
+                        {formatEmissions(facility.co2e_2023)} tCO₂e
+                      </Badge>
+                    </div>
+                    <div className="text-xs text-muted-foreground flex items-center gap-1">
+                      <MapPin className="h-3 w-3" />
+                      {facility.naics_description}
                     </div>
                   </div>
-                </button>
-              ))}
-            </div>
-          </ScrollArea>
+                </div>
+              </button>
+            ))}
+          </div>
         </Card>
       )}
 

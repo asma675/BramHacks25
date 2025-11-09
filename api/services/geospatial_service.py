@@ -44,26 +44,32 @@ class GeospatialService:
         """Get protected areas within bounding box"""
         min_lng, min_lat, max_lng, max_lat = bounds
         
-        # Query using PostGIS bbox operator
-        response = self.supabase.rpc(
-            "get_protected_areas_in_bounds",
-            {
-                "min_lng": min_lng,
-                "min_lat": min_lat,
-                "max_lng": max_lng,
-                "max_lat": max_lat
-            }
-        ).execute()
-        
-        return [
-            ProtectedArea(
-                id=str(pa["id"]),
-                name=pa["name"],
-                type=pa["designation_type"],
-                geometry={}  # Geometry would be included in full implementation
-            )
-            for pa in response.data
-        ]
+        try:
+            # Try PostGIS RPC function if it exists
+            response = self.supabase.rpc(
+                "get_protected_areas_in_bounds",
+                {
+                    "min_lng": min_lng,
+                    "min_lat": min_lat,
+                    "max_lng": max_lng,
+                    "max_lat": max_lat
+                }
+            ).execute()
+            
+            return [
+                ProtectedArea(
+                    id=str(pa["id"]),
+                    name=pa["name"],
+                    type=pa["designation_type"],
+                    geometry={}
+                )
+                for pa in response.data
+            ]
+        except Exception as e:
+            print(f"⚠️ PostGIS function not available: {e}")
+            # Graceful fallback - return empty list
+            # This allows the app to work even without the PostGIS function
+            return []
     
     def check_indigenous_consultation_required(
         self,

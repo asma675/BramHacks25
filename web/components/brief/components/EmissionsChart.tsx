@@ -4,6 +4,8 @@ import {
   Line,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -13,11 +15,11 @@ import {
 } from "recharts";
 
 interface EmissionsChartProps {
-  type: "line" | "area";
+  type: "line" | "area" | "bar";
   title: string;
   description?: string;
   data: Array<{
-    year: number;
+    year?: number;
     baseline?: number;
     with_offset?: number;
     cumulative?: number;
@@ -28,10 +30,11 @@ interface EmissionsChartProps {
     label: string;
     color: string;
   }>;
+  xAxisKey?: string;
 }
 
-export function EmissionsChart({ type, title, description, data, dataKeys }: EmissionsChartProps) {
-  const ChartComponent = type === "area" ? AreaChart : LineChart;
+export function EmissionsChart({ type, title, description, data, dataKeys, xAxisKey = "year" }: EmissionsChartProps) {
+  const ChartComponent = type === "area" ? AreaChart : type === "bar" ? BarChart : LineChart;
 
   return (
     <Card className="col-span-full lg:col-span-2">
@@ -44,7 +47,7 @@ export function EmissionsChart({ type, title, description, data, dataKeys }: Emi
           <ChartComponent data={data}>
             <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
             <XAxis 
-              dataKey="year" 
+              dataKey={xAxisKey} 
               tick={{ fontSize: 12 }}
               tickFormatter={(value) => value.toString()}
             />
@@ -57,7 +60,7 @@ export function EmissionsChart({ type, title, description, data, dataKeys }: Emi
                 `${(value / 1000).toFixed(1)}k tCO₂e`,
                 "",
               ]}
-              labelFormatter={(label) => `Year ${label}`}
+              labelFormatter={(label) => xAxisKey === "year" ? `Year ${label}` : label}
             />
             <Legend />
             {dataKeys.map((dataKey) => (
@@ -71,6 +74,14 @@ export function EmissionsChart({ type, title, description, data, dataKeys }: Emi
                   fillOpacity={0.3}
                   strokeWidth={2}
                   name={dataKey.label}
+                />
+              ) : type === "bar" ? (
+                <Bar
+                  key={dataKey.key}
+                  dataKey={dataKey.key}
+                  fill={dataKey.color}
+                  name={dataKey.label}
+                  radius={[4, 4, 0, 0]}
                 />
               ) : (
                 <Line
