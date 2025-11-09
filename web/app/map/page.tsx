@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BaseMap } from "@/components/map/BaseMap";
 import { FacilityLayer } from "@/components/map/FacilityLayer";
 import { ConservedAreasLayer } from "@/components/map/ConservedAreasLayer";
+import { IndigenousTerritoryLayer } from "@/components/map/IndigenousTerritoryLayer";
 import { MapControls } from "@/components/map/MapControls";
 import { FacilitySearch } from "@/components/search/FacilitySearch";
+import { TopPollutersCard } from "@/components/map/TopPollutersCard";
 import { FacilityQuickview } from "@/components/drawer/FacilityQuickview";
 import { DataBar } from "@/components/ui/DataBar";
 import { Facility, FacilityMapPoint } from "@/types/facility";
@@ -23,7 +25,11 @@ export default function MapPage() {
   );
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [showConservedAreas, setShowConservedAreas] = useState(false);
+  const [showIndigenousTerritories, setShowIndigenousTerritories] =
+    useState(false);
+  const [protectedAreasCount, setProtectedAreasCount] = useState(0);
   const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const mapRef = useRef<mapboxgl.Map | null>(null);
 
   // Use React Query for facilities data with caching
   const {
@@ -42,6 +48,22 @@ export default function MapPage() {
     enabled: !!viewport, // Only run query when viewport is set
     staleTime: 60 * 1000, // Data is fresh for 60 seconds
   });
+
+  // React Query for protected areas when conserved areas layer is visible
+  const { data: protectedAreas = [] } = useQuery({
+    queryKey: ["protectedAreas", viewport?.bounds, showConservedAreas],
+    queryFn: async () => {
+      if (!viewport || !showConservedAreas) return [];
+      return apiClient.getProtectedAreas(viewport.bounds);
+    },
+    enabled: !!viewport && showConservedAreas,
+    staleTime: 60 * 1000,
+  });
+
+  // Update protected areas count when data changes
+  useEffect(() => {
+    setProtectedAreasCount(protectedAreas.length);
+  }, [protectedAreas]);
 
   const handleViewportChange = useCallback(
     (bounds: [number, number, number, number], zoom: number) => {
@@ -74,6 +96,16 @@ export default function MapPage() {
   const handleFacilitySelect = async (
     facility: FacilityMapPoint | Facility
   ) => {
+    // Fly to facility location with animation
+    if (mapRef.current) {
+      mapRef.current.flyTo({
+        center: [facility.longitude, facility.latitude],
+        zoom: 12,
+        duration: 2000, // 2 second animation
+        essential: true,
+      });
+    }
+
     // If it's a lightweight FacilityMapPoint, fetch full details
     if (!("emissions_history" in facility)) {
       try {
@@ -92,27 +124,32 @@ export default function MapPage() {
 
   return (
     <div className="relative h-screen w-full">
-      {/* Search Bar - Top Left */}
-      <div className="absolute top-4 left-4 z-20 max-w-md w-full">
+      {/* Search Bar and Top Polluters - Top Left */}
+      <div className="absolute top-4 left-4 z-20 max-w-md w-full space-y-2">
         <FacilitySearch onFacilitySelect={handleFacilitySelect} />
+        <TopPollutersCard onFacilitySelect={handleFacilitySelect} />
       </div>
 
       {/* Map */}
       <BaseMap
         className="w-full h-full"
+        onMapLoad={(map) => (mapRef.current = map)}
         onViewportChange={handleViewportChange}
       >
+        <ConservedAreasLayer visible={showConservedAreas} />
+        <IndigenousTerritoryLayer visible={showIndigenousTerritories} />
         <FacilityLayer
           facilities={facilities}
           onFacilityClick={handleFacilitySelect}
         />
-        <ConservedAreasLayer visible={showConservedAreas} />
       </BaseMap>
 
       {/* Map Controls */}
       <MapControls
         showConservedAreas={showConservedAreas}
         onToggleConservedAreas={setShowConservedAreas}
+        showIndigenousTerritories={showIndigenousTerritories}
+        onToggleIndigenousTerritories={setShowIndigenousTerritories}
       />
 
       {/* Facility Quickview Drawer */}
@@ -125,7 +162,7 @@ export default function MapPage() {
       {/* Bottom Data Bar */}
       <DataBar
         selectedFacilityCo2e={selectedFacility?.co2e_2023}
-        protectedAreasInView={1} // Mock count
+        protectedAreasInView={protectedAreasCount}
         avgSuitability={undefined} // Will be populated when suitability layer is active
         totalBufferArea={undefined} // Will be populated when suitability layer is active
       />

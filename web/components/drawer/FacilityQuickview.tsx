@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { TrendingUp, TrendingDown, AlertTriangle, Building2, MapPin } from "lucide-react";
+import apiClient from "@/lib/api";
 import {
   Sheet,
   SheetContent,
@@ -24,6 +26,28 @@ interface FacilityQuickviewProps {
 
 export function FacilityQuickview({ facility, open, onOpenChange }: FacilityQuickviewProps) {
   const router = useRouter();
+  const [nearProtectedArea, setNearProtectedArea] = useState(false);
+  const [isCheckingProximity, setIsCheckingProximity] = useState(false);
+
+  // Check CPCAD proximity using real spatial data
+  useEffect(() => {
+    if (!facility) return;
+
+    const checkProximity = async () => {
+      setIsCheckingProximity(true);
+      try {
+        const result = await apiClient.checkCPCADProximity(facility.id, 5);
+        setNearProtectedArea(result.near_protected_area);
+      } catch (error) {
+        console.error("Failed to check CPCAD proximity:", error);
+        setNearProtectedArea(false);
+      } finally {
+        setIsCheckingProximity(false);
+      }
+    };
+
+    checkProximity();
+  }, [facility?.id]);
 
   if (!facility) return null;
 
@@ -45,15 +69,12 @@ export function FacilityQuickview({ facility, open, onOpenChange }: FacilityQuic
 
   const trend = getTrend();
 
-  // Prepare sparkline data
+  // Prepare sparkline data (last 5 years: 2019-2023)
   const sparklineData =
-    facility.co2e_trend?.map((value, index) => ({
+    facility.co2e_trend?.slice(0, 5).map((value, index) => ({
       year: 2019 + index,
       co2e: value / 1000000, // Convert to millions
     })) || [];
-
-  // Mock: Check proximity to protected area (would use real geospatial check)
-  const nearProtectedArea = Math.random() < 0.3;
 
   const handleExploreOffsets = () => {
     onOpenChange(false);

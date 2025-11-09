@@ -32,3 +32,18 @@ export const getSuitabilityColor = (score: number): string => {
   return "#10b981"; // green-500 - high
 };
 
+// Generate Mapbox Static API URL for satellite imagery
+export const getSatelliteImageUrl = (
+  latitude: number,
+  longitude: number,
+  zoom: number = 24,
+  width: number = 600,
+  height: number = 600,
+  addMarker: boolean = true
+): string => {
+  // Add simple red marker at facility location (using basic pin)
+  const marker = addMarker ? `pin-l+ef4444(${longitude},${latitude})/` : "";
+
+  // Mapbox Static Images API - satellite style
+  return `https://api.mapbox.com/styles/v1/mapbox/satellite-v9/static/${marker}${longitude},${latitude},${zoom}/${width}x${height}@2x?access_token=${MAPBOX_TOKEN}`;
+};

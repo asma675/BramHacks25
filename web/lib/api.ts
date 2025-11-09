@@ -49,7 +49,8 @@ class ApiClient {
     if (params?.q) queryParams.set("q", params.q);
     if (params?.province) queryParams.set("province", params.province);
     if (params?.naics) queryParams.set("naics", params.naics);
-    if (params?.min_co2e) queryParams.set("min_co2e", params.min_co2e.toString());
+    if (params?.min_co2e)
+      queryParams.set("min_co2e", params.min_co2e.toString());
     if (params?.page) queryParams.set("page", params.page.toString());
     if (params?.limit) queryParams.set("limit", params.limit.toString());
 
@@ -70,21 +71,21 @@ class ApiClient {
     zoom?: number;
   }): Promise<FacilityMapPoint[]> {
     let [minLng, minLat, maxLng, maxLat] = params.bounds;
-    
+
     // Normalize longitude to -180 to 180 range
     const normalizeLng = (lng: number) => {
       while (lng > 180) lng -= 360;
       while (lng < -180) lng += 360;
       return lng;
     };
-    
+
     minLng = normalizeLng(minLng);
     maxLng = normalizeLng(maxLng);
-    
+
     // Clamp latitude to -90 to 90
     minLat = Math.max(-90, Math.min(90, minLat));
     maxLat = Math.max(-90, Math.min(90, maxLat));
-    
+
     const boundsStr = `${minLng},${minLat},${maxLng},${maxLat}`;
     return this.fetch(`/api/facilities/map?bounds=${boundsStr}`);
   }
@@ -101,8 +102,49 @@ class ApiClient {
     return this.fetch(`/api/facilities/${facilityId}/obps-status`);
   }
 
+  async getTopPolluters(
+    limit: number = 5,
+    year: number = 2023
+  ): Promise<Facility[]> {
+    return this.fetch(
+      `/api/facilities/top-polluters?limit=${limit}&year=${year}`
+    );
+  }
+
+  async checkCPCADProximity(
+    facilityId: string,
+    bufferKm: number = 5
+  ): Promise<{
+    facility_id: string;
+    buffer_km: number;
+    near_protected_area: boolean;
+    protected_areas_count: number;
+    nearest_areas: Array<{
+      name: string;
+      designation_type: string;
+      distance_km: number;
+    }>;
+  }> {
+    return this.fetch(
+      `/api/facilities/${facilityId}/cpcad-proximity?buffer_km=${bufferKm}`
+    );
+  }
+
+  async checkIndigenousTerritories(facilityId: string): Promise<{
+    facility_id: string;
+    has_indigenous_overlap: boolean;
+    territories: Array<{ Name: string; Slug: string; description?: string }>;
+    treaties: Array<{ Name: string; Slug: string; description?: string }>;
+    consultation_required: boolean;
+    details: Record<string, unknown>;
+  }> {
+    return this.fetch(`/api/facilities/${facilityId}/indigenous-check`);
+  }
+
   // Geospatial endpoints
-  async getProtectedAreas(bounds: [number, number, number, number]): Promise<ProtectedArea[]> {
+  async getProtectedAreas(
+    bounds: [number, number, number, number]
+  ): Promise<ProtectedArea[]> {
     const [minLng, minLat, maxLng, maxLat] = bounds;
     return this.fetch(
       `/api/protected-areas?bounds=${minLng},${minLat},${maxLng},${maxLat}`
@@ -130,4 +172,3 @@ class ApiClient {
 
 export const apiClient = new ApiClient();
 export default apiClient;
-

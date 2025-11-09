@@ -11,6 +11,7 @@ import { EmissionsTrendCard } from "@/components/facility/EmissionsTrendCard";
 import { NPRICoPollutantsCard } from "@/components/facility/NPRICoPollutantsCard";
 import { OBPSStatusBanner } from "@/components/facility/OBPSStatusBanner";
 import { RegulatoryContextCard } from "@/components/facility/RegulatoryContextCard";
+import { DisturbedLandCard } from "@/components/facility/DisturbedLandCard";
 import { FacilityDetail } from "@/types/facility";
 import apiClient from "@/lib/api";
 import { toast } from "sonner";
@@ -150,21 +151,12 @@ export default function FacilityDetailPage() {
               facilityId={facility.id}
             />
 
-            {/* Tailings / Disturbed Land Card (Mock) */}
-            <Card>
-              <CardContent className="pt-6">
-                <h3 className="font-semibold mb-3">Disturbed Land Assessment</h3>
-                <div className="aspect-square bg-muted rounded-md mb-3 flex items-center justify-center text-muted-foreground text-sm">
-                  Sentinel-2 False-Color Composite
-                  <br />
-                  (Satellite imagery placeholder)
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Analysis of tailings ponds and disturbed areas within facility buffer. Suitable
-                  for repurposing in offset projects.
-                </p>
-              </CardContent>
-            </Card>
+            {/* Disturbed Land Assessment with Satellite Imagery */}
+            <DisturbedLandCard
+              facilityName={facility.name}
+              latitude={facility.latitude}
+              longitude={facility.longitude}
+            />
           </div>
         </div>
 

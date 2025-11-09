@@ -36,10 +36,10 @@ export interface EmissionsData {
 }
 
 export interface PollutantData {
-  nox: number;
-  sox: number;
-  pm25: number;
-  vocs: number;
+  nox: number | null;
+  sox: number | null;
+  pm25: number | null;
+  vocs: number | null;
 }
 
 export interface OBPSStatus {
@@ -122,4 +122,3 @@ export interface SuitabilityAnalysisResponse {
   total_area_ha: number;
   avg_suitability: number;
 }
-

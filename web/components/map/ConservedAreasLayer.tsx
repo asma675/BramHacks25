@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { Layer, Source, useMap } from "react-map-gl/mapbox";
 
 interface ConservedAreasLayerProps {
@@ -9,38 +9,31 @@ interface ConservedAreasLayerProps {
 
 export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
   const { current: map } = useMap();
-  const [mounted, setMounted] = useState(false);
-
-  // Fix hydration warning - only render on client
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   // Debug logging with detailed URL information
   useEffect(() => {
-    if (!map || !visible || !mounted) return;
+    if (!map || !visible) return;
 
-    const tilesetUrl =
-      "mapbox://tileset-source/sohelshekh12/conserved-area-tiles";
+    const tilesetUrl = "mapbox://sohelshekh12.conserved-area-tiles";
     console.log("🗺️ ConservedAreasLayer mounted");
     console.log("📍 Tileset URL:", tilesetUrl);
     console.log("🔍 Expected source-layer name: conserved_area");
 
-    const handleSourceData = (e: any) => {
+    const handleSourceData = (e: mapboxgl.MapSourceDataEvent) => {
       if (e.sourceId === "conserved-areas") {
         console.log("✅ Conserved areas source data loaded:", {
           sourceId: e.sourceId,
           isSourceLoaded: e.isSourceLoaded,
           tile: e.tile,
         });
-        const source = map.getSource("conserved-areas") as any;
-        if (source && source._data) {
+        const source = map.getSource("conserved-areas");
+        if (source) {
           console.log("📦 Source loaded successfully");
         }
       }
     };
 
-    const handleError = (e: any) => {
+    const handleError = (e: mapboxgl.ErrorEvent) => {
       if (e.error?.message?.includes("conserved-area")) {
         console.error("❌ Conserved areas error:", {
           message: e.error.message,
@@ -75,13 +68,12 @@ export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
       map.off("sourcedata", handleSourceData);
       map.off("error", handleError);
     };
-  }, [map, visible, mounted]);
+  }, [map, visible]);
 
-  if (!mounted || !visible) return null;
+  if (!visible) return null;
 
-  // Use tileset-source format from recipe
-  const tilesetUrl =
-    "mapbox://tileset-source/sohelshekh12/conserved-area-tiles";
+  // Use published tileset format with your tileset ID
+  const tilesetUrl = "mapbox://sohelshekh12.conserved-area-tiles";
 
   return (
     <Source id="conserved-areas" type="vector" url={tilesetUrl}>
@@ -90,8 +82,9 @@ export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
         type="fill"
         source-layer="conserved_area"
         paint={{
-          "fill-color": "#ff0000", // Bright red for testing visibility
-          "fill-opacity": 0.6, // High opacity to make it obvious
+          "fill-color": "#10b981", // emerald-500 for protected areas
+          "fill-opacity": 0.3,
+          "fill-outline-color": "#059669", // emerald-600
         }}
         minzoom={0}
         maxzoom={22}
@@ -101,9 +94,9 @@ export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
         type="line"
         source-layer="conserved_area"
         paint={{
-          "line-color": "#ff0000", // Bright red outline
-          "line-width": 2,
-          "line-opacity": 0.8,
+          "line-color": "#059669", // emerald-600
+          "line-width": 1.5,
+          "line-opacity": 0.6,
         }}
         minzoom={0}
         maxzoom={22}

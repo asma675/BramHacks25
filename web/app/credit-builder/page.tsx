@@ -9,10 +9,21 @@ import { Card } from "@/components/ui/card";
 import { ProjectTypeSelector } from "@/components/credit-builder/ProjectTypeSelector";
 import { BufferSlider } from "@/components/credit-builder/BufferSlider";
 import { ConstraintPanel } from "@/components/credit-builder/ConstraintPanel";
+import { MapLayerControls } from "@/components/credit-builder/MapLayerControls";
 import { RankedPolygonsList } from "@/components/credit-builder/RankedPolygonsList";
 import { CreditCalculationModal } from "@/components/credit-builder/CreditCalculationModal";
 import { BaseMap } from "@/components/map/BaseMap";
-import { Facility, ProjectType, Constraints, SuitabilityPolygon } from "@/types/facility";
+import { BufferZoneLayer } from "@/components/map/BufferZoneLayer";
+import { SuitabilityPolygonsLayer } from "@/components/map/SuitabilityPolygonsLayer";
+import { FacilityMarkerLayer } from "@/components/map/FacilityMarkerLayer";
+import { ConservedAreasLayer } from "@/components/map/ConservedAreasLayer";
+import { IndigenousTerritoryLayer } from "@/components/map/IndigenousTerritoryLayer";
+import {
+  Facility,
+  ProjectType,
+  Constraints,
+  SuitabilityPolygon,
+} from "@/types/facility";
 import { BUFFER_DEFAULT } from "@/lib/constants";
 import apiClient from "@/lib/api";
 import { toast } from "sonner";
@@ -33,10 +44,16 @@ function CreditBuilderContent() {
     warn_indigenous: true,
   });
   const [polygons, setPolygons] = useState<SuitabilityPolygon[]>([]);
-  const [selectedPolygonIds, setSelectedPolygonIds] = useState<Set<string>>(new Set());
+  const [selectedPolygonIds, setSelectedPolygonIds] = useState<Set<string>>(
+    new Set()
+  );
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [showCalculator, setShowCalculator] = useState(false);
-  const [calculatorPolygon, setCalculatorPolygon] = useState<SuitabilityPolygon | null>(null);
+  const [calculatorPolygon, setCalculatorPolygon] =
+    useState<SuitabilityPolygon | null>(null);
+  const [showConservedAreas, setShowConservedAreas] = useState(true);
+  const [showIndigenousTerritories, setShowIndigenousTerritories] =
+    useState(true);
 
   // Load facility on mount
   useEffect(() => {
@@ -154,22 +171,31 @@ function CreditBuilderContent() {
               <p className="text-xs text-muted-foreground">Credit Builder</p>
             </div>
 
-            <ProjectTypeSelector value={projectType} onChange={setProjectType} />
+            <ProjectTypeSelector
+              value={projectType}
+              onChange={setProjectType}
+            />
 
             <BufferSlider value={bufferKm} onChange={setBufferKm} />
           </div>
 
           <div className="flex items-center gap-3">
             <div className="text-right">
-              <div className="text-xs text-muted-foreground">Selected Sites</div>
-              <Badge variant={selectedPolygonIds.size > 0 ? "default" : "secondary"}>
+              <div className="text-xs text-muted-foreground">
+                Selected Sites
+              </div>
+              <Badge
+                variant={selectedPolygonIds.size > 0 ? "default" : "secondary"}
+              >
                 {selectedPolygonIds.size}
               </Badge>
             </div>
 
             {totalEstimatedCredits > 0 && (
               <div className="text-right">
-                <div className="text-xs text-muted-foreground">Total Est. Credits</div>
+                <div className="text-xs text-muted-foreground">
+                  Total Est. Credits
+                </div>
                 <div className="font-semibold">
                   {(totalEstimatedCredits / 1000).toFixed(1)}k tCO₂e/yr
                 </div>
@@ -194,8 +220,19 @@ function CreditBuilderContent() {
         <div className="relative flex-[3]">
           {/* Constraint Panel Overlay */}
           <div className="absolute top-4 left-4 z-10 w-80">
-            <ConstraintPanel constraints={constraints} onChange={setConstraints} />
+            <ConstraintPanel
+              constraints={constraints}
+              onChange={setConstraints}
+            />
           </div>
+
+          {/* Layer Controls */}
+          <MapLayerControls
+            showConservedAreas={showConservedAreas}
+            onToggleConservedAreas={setShowConservedAreas}
+            showIndigenousTerritories={showIndigenousTerritories}
+            onToggleIndigenousTerritories={setShowIndigenousTerritories}
+          />
 
           <BaseMap
             initialViewState={{
@@ -204,7 +241,30 @@ function CreditBuilderContent() {
               zoom: 10,
             }}
           >
-            {/* TODO: Add polygon layers here */}
+            {/* Facility marker */}
+            <FacilityMarkerLayer
+              latitude={facility.latitude}
+              longitude={facility.longitude}
+              name={facility.name}
+            />
+
+            {/* Buffer zone circle */}
+            <BufferZoneLayer
+              latitude={facility.latitude}
+              longitude={facility.longitude}
+              radiusKm={bufferKm}
+            />
+
+            {/* Data overlays */}
+            <ConservedAreasLayer visible={showConservedAreas} />
+            <IndigenousTerritoryLayer visible={showIndigenousTerritories} />
+
+            {/* Generated suitability polygons */}
+            <SuitabilityPolygonsLayer
+              polygons={polygons}
+              selectedIds={selectedPolygonIds}
+              onPolygonClick={(polygon) => handleTogglePolygon(polygon.id)}
+            />
           </BaseMap>
 
           {isAnalyzing && (
@@ -253,9 +313,14 @@ function CreditBuilderContent() {
 
 export default function CreditBuilderPage() {
   return (
-    <Suspense fallback={<div className="h-screen flex items-center justify-center">Loading...</div>}>
+    <Suspense
+      fallback={
+        <div className="h-screen flex items-center justify-center">
+          Loading...
+        </div>
+      }
+    >
       <CreditBuilderContent />
     </Suspense>
   );
 }
-
