@@ -23,10 +23,10 @@ class EmissionsData(BaseModel):
 
 
 class PollutantData(BaseModel):
-    nox: float
-    sox: float
-    pm25: float
-    vocs: float
+    nox: Optional[float] = None
+    sox: Optional[float] = None
+    pm25: Optional[float] = None
+    vocs: Optional[float] = None
 
 
 class OBPSStatus(BaseModel):

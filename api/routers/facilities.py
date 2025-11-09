@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Query, HTTPException
 from typing import Optional, List
+import httpx
+import os
 from models.facility import (
     Facility,
     FacilityDetail,
@@ -11,10 +13,15 @@ from models.facility import (
     OBPSStatus,
 )
 from services.facilities_service import FacilitiesService
+from services.geospatial_service import GeospatialService
 
 
 router = APIRouter(prefix="/api/facilities", tags=["facilities"])
 facilities_service = FacilitiesService()
+geo_service = GeospatialService()
+
+# Native Land Digital API configuration
+NATIVE_LAND_API_KEY = os.getenv("NATIVE_LAND_API_KEY", "")
 
 @router.get("", response_model=FacilityListResponse)
 async def get_facilities(
@@ -137,6 +144,97 @@ async def get_facility_clusters(
             status_code=400,
             detail=f"Invalid bounds format: {str(e)}. Expected: minLng,minLat,maxLng,maxLat"
         )
+
+
+@router.get("/{facility_id}/cpcad-proximity")
+async def check_cpcad_proximity(
+    facility_id: str,
+    buffer_km: float = Query(5.0, ge=0.1, le=50, description="Buffer distance in km")
+):
+    """Check if facility is within specified distance of CPCAD protected areas"""
+    facility = facilities_service.get_facility_by_id(facility_id)
+    if not facility:
+        raise HTTPException(status_code=404, detail="Facility not found")
+    
+    # Call geospatial service to check proximity
+    protected_areas = geo_service.get_protected_areas_in_buffer(
+        latitude=facility.latitude,
+        longitude=facility.longitude,
+        buffer_km=buffer_km
+    )
+    
+    return {
+        "facility_id": facility_id,
+        "buffer_km": buffer_km,
+        "near_protected_area": len(protected_areas) > 0,
+        "protected_areas_count": len(protected_areas),
+        "nearest_areas": protected_areas[:3] if protected_areas else []
+    }
+
+
+@router.get("/{facility_id}/indigenous-check")
+async def check_indigenous_territories(facility_id: str):
+    """Check if facility intersects with indigenous territories using Native Land Digital API"""
+    facility = facilities_service.get_facility_by_id(facility_id)
+    if not facility:
+        raise HTTPException(status_code=404, detail="Facility not found")
+    
+    if not NATIVE_LAND_API_KEY:
+        # Fallback if API key not configured
+        return {
+            "facility_id": facility_id,
+            "has_indigenous_overlap": False,
+            "territories": [],
+            "treaties": [],
+            "consultation_required": False,
+            "error": "Native Land API key not configured"
+        }
+    
+    # Call Native Land Digital API
+    try:
+        async with httpx.AsyncClient() as client:
+            response = await client.get(
+                "https://native-land.ca/api/index.php",
+                params={
+                    "maps": "territories,treaties",
+                    "position": f"{facility.latitude},{facility.longitude}",
+                    "key": NATIVE_LAND_API_KEY
+                },
+                timeout=10.0
+            )
+            
+            if response.status_code == 200:
+                data = response.json()
+                
+                return {
+                    "facility_id": facility_id,
+                    "has_indigenous_overlap": len(data) > 0,
+                    "territories": data.get("territories", []),
+                    "treaties": data.get("treaties", []),
+                    "consultation_required": len(data) > 0,
+                    "details": data
+                }
+            else:
+                raise HTTPException(
+                    status_code=response.status_code,
+                    detail="Failed to check indigenous territories"
+                )
+    except httpx.TimeoutException:
+        raise HTTPException(status_code=504, detail="Native Land API timeout")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error checking indigenous territories: {str(e)}")
+
+
+@router.get("/top-polluters", response_model=List[Facility])
+async def get_top_polluters(
+    limit: int = Query(5, ge=1, le=20, description="Number of top polluters to return"),
+    year: int = Query(2023, description="Year to filter by"),
+):
+    """
+    Get top polluting facilities by CO2e emissions
+    Returns facilities with highest emissions for quick access
+    """
+    return facilities_service.get_top_polluters(limit=limit, year=year)
 
 
 @router.get("/{facility_id}", response_model=FacilityDetail)
