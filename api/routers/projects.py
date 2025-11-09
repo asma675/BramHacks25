@@ -5,13 +5,7 @@ from fastapi import APIRouter, HTTPException, Depends, Header
 from typing import List, Optional
 from pydantic import BaseModel
 from models.suitability import ProjectType
-
-# Try to use Supabase
-try:
-    from lib.supabase_client import get_supabase_client
-    SUPABASE_AVAILABLE = True
-except:
-    SUPABASE_AVAILABLE = False
+from lib.supabase_client import get_supabase_client
 
 router = APIRouter(prefix="/api/projects", tags=["projects"])
 
@@ -49,8 +43,8 @@ async def get_current_user(authorization: str = Header(None)) -> str:
     Extract user ID from Supabase JWT token
     For MVP, we'll use a mock user ID if auth not configured
     """
-    if not SUPABASE_AVAILABLE or not authorization:
-        # Return mock user for testing
+    if not authorization:
+        # Return mock user for testing when no auth header provided
         return "mock-user-id"
     
     try:
@@ -60,8 +54,8 @@ async def get_current_user(authorization: str = Header(None)) -> str:
         # Verify JWT
         user = supabase.auth.get_user(token)
         return user.user.id
-    except:
-        # Fallback to mock user
+    except Exception:
+        # Fallback to mock user on auth error
         return "mock-user-id"
 
 
@@ -71,12 +65,6 @@ async def create_project(
     user_id: str = Depends(get_current_user)
 ):
     """Create a new offset project"""
-    if not SUPABASE_AVAILABLE:
-        raise HTTPException(
-            status_code=503,
-            detail="Supabase not configured. Projects require database connection."
-        )
-    
     supabase = get_supabase_client()
     
     # Insert project
@@ -99,9 +87,6 @@ async def create_project(
 @router.get("", response_model=List[Project])
 async def get_user_projects(user_id: str = Depends(get_current_user)):
     """Get all projects for the current user"""
-    if not SUPABASE_AVAILABLE:
-        return []
-    
     supabase = get_supabase_client()
     
     response = supabase.table("user_projects").select("*").eq("user_id", user_id).order("updated_at", desc=True).execute()
@@ -112,9 +97,6 @@ async def get_user_projects(user_id: str = Depends(get_current_user)):
 @router.get("/{project_id}", response_model=Project)
 async def get_project(project_id: str, user_id: str = Depends(get_current_user)):
     """Get a specific project"""
-    if not SUPABASE_AVAILABLE:
-        raise HTTPException(status_code=503, detail="Supabase not configured")
-    
     supabase = get_supabase_client()
     
     response = supabase.table("user_projects").select("*").eq("id", project_id).eq("user_id", user_id).single().execute()
@@ -132,9 +114,6 @@ async def update_project(
     user_id: str = Depends(get_current_user)
 ):
     """Update a project"""
-    if not SUPABASE_AVAILABLE:
-        raise HTTPException(status_code=503, detail="Supabase not configured")
-    
     supabase = get_supabase_client()
     
     # Build update dict (only include non-None values)
@@ -151,9 +130,6 @@ async def update_project(
 @router.delete("/{project_id}")
 async def delete_project(project_id: str, user_id: str = Depends(get_current_user)):
     """Delete a project"""
-    if not SUPABASE_AVAILABLE:
-        raise HTTPException(status_code=503, detail="Supabase not configured")
-    
     supabase = get_supabase_client()
     
     response = supabase.table("user_projects").delete().eq("id", project_id).eq("user_id", user_id).execute()

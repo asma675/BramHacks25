@@ -1,14 +1,6 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from routers import facilities_router, suitability_router
-
-# Try to import projects router (requires Supabase)
-try:
-    from routers.projects import router as projects_router
-    PROJECTS_AVAILABLE = True
-except:
-    PROJECTS_AVAILABLE = False
-    print("⚠️  Projects router not available (Supabase not configured)")
+from routers import facilities_router, suitability_router, projects_router
 
 app = FastAPI(
     title="Lythos API",
@@ -28,11 +20,7 @@ app.add_middleware(
 # Include routers
 app.include_router(facilities_router)
 app.include_router(suitability_router)
-
-if PROJECTS_AVAILABLE:
-    app.include_router(projects_router)
-    print("✅ Projects API enabled")
-
+app.include_router(projects_router)
 
 @app.get("/health")
 def health():

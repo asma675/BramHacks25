@@ -62,3 +62,21 @@ class FacilityListResponse(BaseModel):
     total: int
     page: int
 
+
+class FacilityMapPoint(BaseModel):
+    """Lightweight facility model for map rendering"""
+    id: str
+    name: str
+    latitude: float
+    longitude: float
+    province: str
+    co2e_2023: float
+
+
+class FacilityCluster(BaseModel):
+    """Aggregated facility cluster for low zoom levels"""
+    latitude: float
+    longitude: float
+    facility_count: int
+    total_co2e: float
+    province: Optional[str] = None

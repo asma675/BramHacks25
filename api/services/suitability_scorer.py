@@ -7,13 +7,7 @@ from models.suitability import (
     ProjectType,
 )
 from services.credit_calculator import CreditCalculator
-
-# Try to use Supabase for real spatial queries
-try:
-    from lib.supabase_client import get_supabase_client
-    SUPABASE_AVAILABLE = True
-except:
-    SUPABASE_AVAILABLE = False
+from lib.supabase_client import get_supabase_client
 
 
 class SuitabilityScorer:
@@ -21,16 +15,12 @@ class SuitabilityScorer:
 
     def __init__(self):
         self.credit_calc = CreditCalculator()
-        
-        if SUPABASE_AVAILABLE:
-            try:
-                self.supabase = get_supabase_client()
-                self.use_supabase = True
-                print("✅ SuitabilityScorer using Supabase PostGIS")
-            except:
-                self.use_supabase = False
-        else:
-            self.use_supabase = False
+        self.supabase = get_supabase_client()
+        if self.supabase is None:
+            raise RuntimeError(
+                "Supabase client is None. Check that SUPABASE_URL and "
+                "SUPABASE_KEY are set in your .env file."
+            )
 
     def generate_polygons(
         self,
@@ -45,18 +35,19 @@ class SuitabilityScorer:
         """
         Generate ranked polygons within buffer zone
         
-        Uses PostGIS if available, otherwise mock algorithm
+        Uses PostGIS RPC functions if available, otherwise uses algorithm
         """
-        # Try to use PostGIS-generated sites
-        if self.use_supabase and facility_id:
+        # Try to use PostGIS-generated sites if RPC function exists
+        if facility_id:
             try:
                 return self._generate_polygons_postgis(
                     facility_id, buffer_km, project_type, constraints, num_polygons
                 )
             except Exception as e:
-                print(f"⚠️  PostGIS generation failed: {e}, using mock algorithm")
+                print(f"⚠️  PostGIS RPC function not available or failed: {e}")
+                print("   Using standard algorithm instead")
         
-        # Fallback: mock algorithm
+        # Standard algorithm (used when PostGIS RPC function doesn't exist yet)
         polygons = []
 
         for i in range(num_polygons):

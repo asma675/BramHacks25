@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_SERVICE_KEY")  # Service role for backend
+SUPABASE_SERVICE_KEY = os.getenv("SUPABASE_SERVICE_KEY")  # Service role for backend
 
 # Global client instance
 _supabase_client: Client = None
@@ -18,26 +18,16 @@ def get_supabase_client() -> Client:
     global _supabase_client
     
     if _supabase_client is None:
-        if not SUPABASE_URL or not SUPABASE_KEY:
-            # For mock mode, return None or create a mock client
-            print("Warning: SUPABASE_URL and SUPABASE_SERVICE_KEY not set. Using mock mode.")
-            return None
-        
+        print(f"Creating Supabase client")
         try:
-            _supabase_client = create_client(SUPABASE_URL, SUPABASE_KEY)
+            # Create client - use positional args only for compatibility
+            _supabase_client = create_client(SUPABASE_URL, SUPABASE_SERVICE_KEY)
+            print(f"✅ Supabase client created successfully")
         except Exception as e:
-            print(f"Warning: Failed to create Supabase client: {e}")
-            return None
+            print(f"❌ Failed to create Supabase client: {e}")
     
     return _supabase_client
 
 # Export for convenience - will be None initially
-supabase = None
-
-def get_supabase():
-    """Get supabase client, creating it if needed"""
-    global supabase
-    if supabase is None:
-        supabase = get_supabase_client()
-    return supabase
+supabase = get_supabase_client()
 

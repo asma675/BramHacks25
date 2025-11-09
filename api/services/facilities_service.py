@@ -1,134 +1,31 @@
+"""
+Facilities Service using Supabase PostgreSQL
+"""
 from typing import List, Optional, Tuple
-from pathlib import Path
-
 from models.facility import (
     Facility,
     FacilityDetail,
+    FacilityMapPoint,
+    FacilityCluster,
     EmissionsData,
     PollutantData,
     OBPSStatus,
     RegulatoryContext,
 )
-
-# Try to import Supabase client, fall back to mock data if not configured
-try:
-    from lib.supabase_client import get_supabase_client
-    SUPABASE_AVAILABLE = True
-except Exception as e:
-    print(f"⚠️  Supabase not configured, using mock data: {e}")
-    SUPABASE_AVAILABLE = False
+from lib.supabase_client import get_supabase_client
 
 
 class FacilitiesService:
-    def __init__(self, data_dir: str = "data"):
-        self.data_dir = Path(data_dir)
-        self.facilities_cache: Optional[List[Facility]] = None
-        self.obps_covered_ids: set = set()
-        
-        # Use Supabase if available
-        if SUPABASE_AVAILABLE:
-            try:
-                self.supabase = get_supabase_client()
-                self.use_supabase = True
-                print("✅ FacilitiesService using Supabase")
-            except:
-                self.use_supabase = False
-                print("⚠️  Supabase client failed, using mock data")
-        else:
-            self.use_supabase = False
-
-    def load_facilities(self) -> List[Facility]:
-        """Load facilities from Supabase or mock data"""
-        if self.use_supabase:
-            # Query from Supabase
-            try:
-                response = (
-                    self.supabase.table("facilities")
-                    .select("*, emissions!inner(year, co2e_tonnes)")
-                    .eq("emissions.year", 2023)
-                    .execute()
-                )
-                
-                facilities = [self._transform_supabase_facility(f) for f in response.data]
-                self.facilities_cache = facilities
-                return facilities
-            except Exception as e:
-                print(f"⚠️  Supabase query failed: {e}, falling back to mock data")
-                # Fall through to mock data
-        
-        # Fallback: use cached or mock data
-        if self.facilities_cache:
-            return self.facilities_cache
-
-        self.facilities_cache = self._generate_mock_facilities()
-        return self.facilities_cache
-
-    def _generate_mock_facilities(self) -> List[Facility]:
-        """Generate mock facility data for demo"""
-        mock_facilities = [
-            Facility(
-                id="AB-001",
-                name="Syncrude Canada Ltd - Mildred Lake",
-                latitude=57.0403,
-                longitude=-111.6425,
-                province="AB",
-                naics_code="211",
-                naics_description="Oil and Gas Extraction",
-                co2e_2023=21500000,
-                co2e_trend=[19800000, 20100000, 20800000, 21200000, 21500000],
-                obps_covered=True,
-            ),
-            Facility(
-                id="ON-001",
-                name="Vale Canada Limited - Copper Cliff",
-                latitude=46.4667,
-                longitude=-81.0833,
-                province="ON",
-                naics_code="212",
-                naics_description="Mining (except Oil and Gas)",
-                co2e_2023=3200000,
-                co2e_trend=[3500000, 3400000, 3300000, 3250000, 3200000],
-                obps_covered=True,
-            ),
-            Facility(
-                id="SK-001",
-                name="SaskPower - Boundary Dam",
-                latitude=49.0667,
-                longitude=-103.2333,
-                province="SK",
-                naics_code="221",
-                naics_description="Utilities",
-                co2e_2023=4800000,
-                co2e_trend=[5200000, 5100000, 5000000, 4900000, 4800000],
-                obps_covered=True,
-            ),
-            Facility(
-                id="QC-001",
-                name="Rio Tinto Alcan - Arvida",
-                latitude=48.4333,
-                longitude=-71.1833,
-                province="QC",
-                naics_code="331",
-                naics_description="Primary Metal Manufacturing",
-                co2e_2023=2100000,
-                co2e_trend=[2200000, 2150000, 2100000, 2080000, 2100000],
-                obps_covered=True,
-            ),
-            Facility(
-                id="AB-002",
-                name="Canadian Natural Resources - Horizon",
-                latitude=57.4333,
-                longitude=-111.5333,
-                province="AB",
-                naics_code="211",
-                naics_description="Oil and Gas Extraction",
-                co2e_2023=18200000,
-                co2e_trend=[16500000, 17000000, 17500000, 17900000, 18200000],
-                obps_covered=True,
-            ),
-        ]
-        return mock_facilities
-
+    """Service for facility data using Supabase"""
+    
+    def __init__(self):
+        self.supabase = get_supabase_client()
+        if self.supabase is None:
+            raise RuntimeError(
+                "Supabase client is None. Check that SUPABASE_URL and "
+                "SUPABASE_KEY are set in your .env file."
+            )
+    
     def get_all_facilities(
         self,
         province: Optional[str] = None,
@@ -136,196 +33,208 @@ class FacilitiesService:
         min_co2e: Optional[float] = None,
         page: int = 1,
         limit: int = 20,
-    ) -> tuple[List[Facility], int]:
+    ) -> Tuple[List[Facility], int]:
         """Get paginated list of facilities with filters"""
-        if self.use_supabase:
-            # Query from Supabase with filters
-            try:
-                query = (
-                    self.supabase.table("facilities")
-                    .select("*, emissions!inner(year, co2e_tonnes)", count="exact")
-                    .eq("emissions.year", 2023)
-                )
-                
-                if province:
-                    query = query.eq("province", province)
-                if naics:
-                    query = query.like("naics_code", f"{naics}%")
-                if min_co2e:
-                    query = query.gte("emissions.co2e_tonnes", min_co2e)
-                
-                # Pagination
-                start = (page - 1) * limit
-                end = start + limit - 1
-                query = query.range(start, end)
-                
-                response = query.execute()
-                facilities = [self._transform_supabase_facility(f) for f in response.data]
-                
-                # Sort by emissions (since we can't use foreign_table ordering)
-                facilities.sort(key=lambda f: f.co2e_2023, reverse=True)
-                
-                total = response.count or 0
-                
-                return facilities, total
-            except Exception as e:
-                print(f"⚠️  Supabase query failed: {e}")
-                # Fall through to mock data
         
-        # Fallback: use mock data
-        facilities = self.load_facilities()
-
+        # Build query with latest emissions (2023)
+        query = (
+            self.supabase.table("facilities")
+            .select("*, emissions!inner(year, co2e_tonnes)", count="exact")
+            .eq("emissions.year", 2023)
+        )
+        
         # Apply filters
         if province:
-            facilities = [f for f in facilities if f.province == province]
+            query = query.eq("province", province)
         if naics:
-            facilities = [f for f in facilities if f.naics_code.startswith(naics)]
+            query = query.like("naics_code", f"{naics}%")
         if min_co2e:
-            facilities = [f for f in facilities if f.co2e_2023 >= min_co2e]
-
-        # Sort by emissions (descending)
-        facilities.sort(key=lambda f: f.co2e_2023, reverse=True)
-
-        total = len(facilities)
-
-        # Paginate
-        start = (page - 1) * limit
-        end = start + limit
-        return facilities[start:end], total
-
-    def search_facilities(self, query: str) -> List[Facility]:
-        """Search facilities by name or ID"""
-        if self.use_supabase:
-            try:
-                response = (
-                    self.supabase.table("facilities")
-                    .select("*, emissions!inner(year, co2e_tonnes)")
-                    .eq("emissions.year", 2023)
-                    .or_(f"name.ilike.%{query}%,id.ilike.%{query}%")
-                    .limit(10)
-                    .execute()
-                )
-                
-                return [self._transform_supabase_facility(f) for f in response.data]
-            except Exception as e:
-                print(f"⚠️  Supabase search failed: {e}")
-                # Fall through
+            query = query.gte("emissions.co2e_tonnes", min_co2e)
         
-        # Fallback: search in cached/mock data
-        facilities = self.load_facilities()
-        query_lower = query.lower()
-
+        # Pagination
+        start = (page - 1) * limit
+        end = start + limit - 1
+        query = query.range(start, end)
+        
+        response = query.execute()
+        
+        facilities = [self._transform_facility(f) for f in response.data]
+        
+        # Sort by emissions (since we can't use foreign_table ordering)
+        facilities.sort(key=lambda f: f.co2e_2023, reverse=True)
+        
+        total = response.count or 0
+        
+        return facilities, total
+    
+    def search_facilities(self, search_query: str) -> List[Facility]:
+        """Search facilities by name or ID"""
+        response = (
+            self.supabase.table("facilities")
+            .select("*, emissions!inner(year, co2e_tonnes)")
+            .eq("emissions.year", 2023)
+            .or_(f"name.ilike.%{search_query}%,id.ilike.%{search_query}%")
+            .limit(10)
+            .execute()
+        )
+        
+        return [self._transform_facility(f) for f in response.data]
+    
+    def get_facilities_in_bounds(
+        self,
+        bounds: Tuple[float, float, float, float],
+        limit: int = 1000
+    ) -> List[FacilityMapPoint]:
+        """Get facilities within viewport bounds using PostGIS"""
+        min_lng, min_lat, max_lng, max_lat = bounds
+        
+        try:
+            # Call PostGIS RPC function
+            response = self.supabase.rpc(
+                "get_facilities_in_bounds",
+                {
+                    "min_lng": min_lng,
+                    "min_lat": min_lat,
+                    "max_lng": max_lng,
+                    "max_lat": max_lat
+                }
+            ).limit(limit).execute()
+            
+            return [
+                FacilityMapPoint(
+                    id=f["facility_id"],
+                    name=f["name"],
+                    latitude=float(f["latitude"]),
+                    longitude=float(f["longitude"]),
+                    province=f["province"],
+                    co2e_2023=float(f["co2e_2023"])
+                )
+                for f in response.data
+            ]
+        except Exception as e:
+            print(f"PostGIS RPC function failed: {e}")
+            # Fallback to direct query
+            return self._get_facilities_in_bounds_fallback(bounds, limit)
+    
+    def _get_facilities_in_bounds_fallback(
+        self,
+        bounds: Tuple[float, float, float, float],
+        limit: int = 1000
+    ) -> List[FacilityMapPoint]:
+        """Fallback method if RPC function doesn't exist"""
+        min_lng, min_lat, max_lng, max_lat = bounds
+        
+        response = (
+            self.supabase.table("facilities")
+            .select("id, name, latitude, longitude, province, emissions!inner(co2e_tonnes)")
+            .eq("emissions.year", 2023)
+            .gte("latitude", min_lat)
+            .lte("latitude", max_lat)
+            .gte("longitude", min_lng)
+            .lte("longitude", max_lng)
+            .limit(limit)
+            .execute()
+        )
+        
         return [
-            f
-            for f in facilities
-            if query_lower in f.name.lower() or query_lower in f.id.lower()
+            FacilityMapPoint(
+                id=f["id"],
+                name=f["name"],
+                latitude=float(f["latitude"]),
+                longitude=float(f["longitude"]),
+                province=f["province"],
+                co2e_2023=float(f["emissions"][0]["co2e_tonnes"]) if f.get("emissions") else 0
+            )
+            for f in response.data
         ]
-
+    
+    def get_facility_clusters(
+        self,
+        bounds: Tuple[float, float, float, float],
+        zoom_level: int
+    ) -> List[FacilityCluster]:
+        """Get aggregated facility clusters for low zoom levels"""
+        min_lng, min_lat, max_lng, max_lat = bounds
+        
+        # Calculate grid size based on zoom level
+        # Lower zoom = larger grid cells = fewer clusters
+        grid_size = max(0.5, 10 / (2 ** zoom_level))
+        
+        # Query facilities in bounds and group by province
+        response = (
+            self.supabase.table("facilities")
+            .select("latitude, longitude, province, emissions!inner(co2e_tonnes)")
+            .eq("emissions.year", 2023)
+            .gte("latitude", min_lat)
+            .lte("latitude", max_lat)
+            .gte("longitude", min_lng)
+            .lte("longitude", max_lng)
+            .execute()
+        )
+        
+        # Group facilities into clusters
+        clusters_dict = {}
+        for f in response.data:
+            lat = float(f["latitude"])
+            lng = float(f["longitude"])
+            co2e = float(f["emissions"][0]["co2e_tonnes"]) if f.get("emissions") else 0
+            province = f["province"]
+            
+            # Snap to grid
+            grid_lat = round(lat / grid_size) * grid_size
+            grid_lng = round(lng / grid_size) * grid_size
+            key = (grid_lat, grid_lng, province)
+            
+            if key not in clusters_dict:
+                clusters_dict[key] = {
+                    "lat": grid_lat,
+                    "lng": grid_lng,
+                    "count": 0,
+                    "total_co2e": 0,
+                    "province": province
+                }
+            
+            clusters_dict[key]["count"] += 1
+            clusters_dict[key]["total_co2e"] += co2e
+        
+        return [
+            FacilityCluster(
+                latitude=c["lat"],
+                longitude=c["lng"],
+                facility_count=c["count"],
+                total_co2e=c["total_co2e"],
+                province=c["province"]
+            )
+            for c in clusters_dict.values()
+        ]
+    
     def get_facility_by_id(self, facility_id: str) -> Optional[FacilityDetail]:
         """Get detailed facility information"""
-        if self.use_supabase:
-            try:
-                response = (
-                    self.supabase.table("facilities")
-                    .select(
-                        "*, "
-                        "emissions(year, co2e_tonnes, yoy_change, is_anomaly), "
-                        "pollutants(year, nox, sox, pm25, vocs)"
-                    )
-                    .eq("id", facility_id)
-                    .single()
-                    .execute()
-                )
-                
-                if not response.data:
-                    return None
-                
-                return self._transform_supabase_facility_detail(response.data)
-            except Exception as e:
-                print(f"⚠️  Supabase query failed: {e}")
-                # Fall through to mock
-        
-        # Fallback: use mock data
-        facilities = self.load_facilities()
-        facility = next((f for f in facilities if f.id == facility_id), None)
-
-        if not facility:
-            return None
-
-        # Generate detailed data
-        emissions_history = self._generate_emissions_history(facility)
-        pollutants = self._generate_pollutants(facility)
-        obps_status = OBPSStatus(
-            covered=facility.obps_covered,
-            compliance_info="Facility is covered under OBPS. Offset credits can be used for compliance."
-            if facility.obps_covered
-            else "Voluntary market only.",
-            reporting_method="Direct measurement",
-        )
-        regulatory_context = RegulatoryContext(
-            ghgrp_method="Tier 3 - Continuous Emissions Monitoring",
-            last_verification_date="2023-12-15",
-            eccc_link=f"https://www.canada.ca/en/environment-climate-change/services/climate-change/greenhouse-gas-emissions/facility-reporting.html",
-        )
-
-        return FacilityDetail(
-            **facility.model_dump(),
-            emissions_history=emissions_history,
-            pollutants=pollutants,
-            obps_status=obps_status,
-            regulatory_context=regulatory_context,
-        )
-
-    def _generate_emissions_history(self, facility: Facility) -> List[EmissionsData]:
-        """Generate emissions history with YoY changes"""
-        if not facility.co2e_trend:
-            return []
-
-        history = []
-        start_year = 2019
-        for i, co2e in enumerate(facility.co2e_trend):
-            year = start_year + i
-            yoy_change = None
-            if i > 0:
-                prev_co2e = facility.co2e_trend[i - 1]
-                yoy_change = ((co2e - prev_co2e) / prev_co2e) * 100
-
-            history.append(
-                EmissionsData(
-                    year=year,
-                    co2e=co2e,
-                    yoy_change=yoy_change,
-                    is_anomaly=False,  # Could use anomaly detection here
-                )
+        response = (
+            self.supabase.table("facilities")
+            .select(
+                "*, "
+                "emissions(year, co2e_tonnes, yoy_change, is_anomaly), "
+                "pollutants(year, nox, sox, pm25, vocs)"
             )
-
-        return history
-
-    def _generate_pollutants(self, facility: Facility) -> PollutantData:
-        """Generate mock pollutant data based on facility type"""
-        # Mock pollutants based on emissions scale
-        scale = facility.co2e_2023 / 1000000  # Scale by millions of tonnes
-
-        return PollutantData(
-            nox=scale * 800,
-            sox=scale * 600,
-            pm25=scale * 200,
-            vocs=scale * 150,
+            .eq("id", facility_id)
+            .single()
+            .execute()
         )
+        
+        if not response.data:
+            return None
+        
+        return self._transform_facility_detail(response.data)
     
-    def _transform_supabase_facility(self, data: dict) -> Facility:
+    def _transform_facility(self, data: dict) -> Facility:
         """Transform Supabase row to Facility model"""
         # Extract latest emissions from joined data
-        emissions_list = data.get("emissions", [])
-        if isinstance(emissions_list, list):
-            emissions_2023 = emissions_list[0] if emissions_list else {}
-        else:
-            emissions_2023 = emissions_list
-        
+        emissions_2023 = data.get("emissions", [{}])[0] if isinstance(data.get("emissions"), list) else data.get("emissions", {})
         co2e_2023 = emissions_2023.get("co2e_tonnes", 0)
         
-        # Get 5-year trend
-        co2e_trend = self._get_emissions_trend_supabase(data["id"])
+        # Get 5-year trend if available (fetch separately for performance)
+        co2e_trend = self._get_emissions_trend(data["id"])
         
         return Facility(
             id=data["id"],
@@ -340,24 +249,21 @@ class FacilitiesService:
             obps_covered=data.get("obps_covered", False),
         )
     
-    def _get_emissions_trend_supabase(self, facility_id: str) -> List[float]:
-        """Get 5-year emissions trend from Supabase"""
-        try:
-            response = (
-                self.supabase.table("emissions")
-                .select("year, co2e_tonnes")
-                .eq("facility_id", facility_id)
-                .gte("year", 2019)
-                .lte("year", 2023)
-                .order("year")
-                .execute()
-            )
-            
-            return [e["co2e_tonnes"] for e in response.data]
-        except:
-            return []
+    def _get_emissions_trend(self, facility_id: str) -> List[float]:
+        """Get 5-year emissions trend for sparkline"""
+        response = (
+            self.supabase.table("emissions")
+            .select("year, co2e_tonnes")
+            .eq("facility_id", facility_id)
+            .gte("year", 2019)
+            .lte("year", 2023)
+            .order("year")
+            .execute()
+        )
+        
+        return [e["co2e_tonnes"] for e in response.data]
     
-    def _transform_supabase_facility_detail(self, data: dict) -> FacilityDetail:
+    def _transform_facility_detail(self, data: dict) -> FacilityDetail:
         """Transform Supabase row to FacilityDetail model"""
         # Extract emissions history
         emissions_data = data.get("emissions", [])
@@ -381,8 +287,8 @@ class FacilitiesService:
         elif isinstance(pollutants_data, dict):
             latest_pollutants = pollutants_data
         else:
-            # Generate mock if not available
-            latest_pollutants = self._get_mock_pollutants_dict(data["id"])
+            # Generate mock pollutants if not available
+            latest_pollutants = self._generate_mock_pollutants(data["id"])
         
         pollutants = PollutantData(
             nox=latest_pollutants.get("nox", 0),
@@ -409,8 +315,12 @@ class FacilitiesService:
             eccc_link="https://www.canada.ca/en/environment-climate-change/services/climate-change/greenhouse-gas-emissions/facility-reporting.html",
         )
         
-        # Get latest CO2e
-        co2e_2023 = emissions_history[-1].co2e if emissions_history else 0
+        # Get latest CO2e for the base Facility fields
+        co2e_2023 = next(
+            (e.co2e for e in emissions_history if e.year == 2023),
+            emissions_history[-1].co2e if emissions_history else 0
+        )
+        
         co2e_trend = [e.co2e for e in emissions_history]
         
         return FacilityDetail(
@@ -430,25 +340,20 @@ class FacilitiesService:
             regulatory_context=regulatory_context,
         )
     
-    def _get_mock_pollutants_dict(self, facility_id: str) -> dict:
-        """Get mock pollutants as dict"""
-        if self.use_supabase:
-            try:
-                response = (
-                    self.supabase.table("emissions")
-                    .select("co2e_tonnes")
-                    .eq("facility_id", facility_id)
-                    .eq("year", 2023)
-                    .single()
-                    .execute()
-                )
-                
-                if response.data:
-                    scale = response.data["co2e_tonnes"] / 1000000
-                else:
-                    scale = 1
-            except:
-                scale = 1
+    def _generate_mock_pollutants(self, facility_id: str) -> dict:
+        """Generate mock pollutants if NPRI data not available"""
+        # Get facility's latest emissions to scale pollutants
+        response = (
+            self.supabase.table("emissions")
+            .select("co2e_tonnes")
+            .eq("facility_id", facility_id)
+            .eq("year", 2023)
+            .single()
+            .execute()
+        )
+        
+        if response.data:
+            scale = response.data["co2e_tonnes"] / 1000000
         else:
             scale = 1
         

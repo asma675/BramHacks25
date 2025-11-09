@@ -8,5 +8,17 @@ api/.venv
 api/__pycache__
 api/.env
 
+*.pyc
+
+
+# Ignore all Markdown files
+*.md
+
+# But do not ignore README.md
+!README.md
+
+# Pre-processing map tiles folder
+extra
+
 # OS
 .DS_Store
