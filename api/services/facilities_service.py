@@ -236,6 +236,10 @@ class FacilitiesService:
         # Get 5-year trend if available (fetch separately for performance)
         co2e_trend = self._get_emissions_trend(data["id"])
         
+        # If co2e_2023 is still 0 and we have trend data, use the last value from trend
+        if co2e_2023 == 0 and co2e_trend and len(co2e_trend) > 0:
+            co2e_2023 = co2e_trend[-1]  # Last value should be 2023
+        
         return Facility(
             id=data["id"],
             name=data["name"],
@@ -251,17 +255,24 @@ class FacilitiesService:
     
     def _get_emissions_trend(self, facility_id: str) -> List[float]:
         """Get 5-year emissions trend for sparkline"""
-        response = (
-            self.supabase.table("emissions")
-            .select("year, co2e_tonnes")
-            .eq("facility_id", facility_id)
-            .gte("year", 2019)
-            .lte("year", 2023)
-            .order("year")
-            .execute()
-        )
-        
-        return [e["co2e_tonnes"] for e in response.data]
+        try:
+            response = (
+                self.supabase.table("emissions")
+                .select("year, co2e_tonnes")
+                .eq("facility_id", facility_id)
+                .gte("year", 2019)
+                .lte("year", 2023)
+                .order("year")
+                .execute()
+            )
+            
+            if not response.data:
+                return []
+            
+            return [e["co2e_tonnes"] for e in response.data]
+        except Exception:
+            # If query fails, return empty trend
+            return []
     
     def _transform_facility_detail(self, data: dict) -> FacilityDetail:
         """Transform Supabase row to FacilityDetail model"""
@@ -284,18 +295,31 @@ class FacilitiesService:
         pollutants_data = data.get("pollutants", [])
         if isinstance(pollutants_data, list) and len(pollutants_data) > 0:
             latest_pollutants = pollutants_data[-1]
+            # Real NPRI data - preserve NULLs as None, not 0
+            pollutants = PollutantData(
+                nox=latest_pollutants.get("nox"),  # Can be None
+                sox=latest_pollutants.get("sox"),
+                pm25=latest_pollutants.get("pm25"),
+                vocs=latest_pollutants.get("vocs"),
+            )
         elif isinstance(pollutants_data, dict):
             latest_pollutants = pollutants_data
+            pollutants = PollutantData(
+                nox=latest_pollutants.get("nox"),
+                sox=latest_pollutants.get("sox"),
+                pm25=latest_pollutants.get("pm25"),
+                vocs=latest_pollutants.get("vocs"),
+            )
         else:
             # Generate mock pollutants if not available
-            latest_pollutants = self._generate_mock_pollutants(data["id"])
-        
-        pollutants = PollutantData(
-            nox=latest_pollutants.get("nox", 0),
-            sox=latest_pollutants.get("sox", 0),
-            pm25=latest_pollutants.get("pm25", 0),
-            vocs=latest_pollutants.get("vocs", 0),
-        )
+            npri_id = data.get("npri_id") if isinstance(data.get("npri_id"), int) else None
+            latest_pollutants = self._generate_mock_pollutants(data["id"], npri_id)
+            pollutants = PollutantData(
+                nox=latest_pollutants.get("nox", 0),
+                sox=latest_pollutants.get("sox", 0),
+                pm25=latest_pollutants.get("pm25", 0),
+                vocs=latest_pollutants.get("vocs", 0),
+            )
         
         # OBPS status
         obps_status = OBPSStatus(
@@ -340,21 +364,47 @@ class FacilitiesService:
             regulatory_context=regulatory_context,
         )
     
-    def _generate_mock_pollutants(self, facility_id: str) -> dict:
-        """Generate mock pollutants if NPRI data not available"""
-        # Get facility's latest emissions to scale pollutants
-        response = (
-            self.supabase.table("emissions")
-            .select("co2e_tonnes")
-            .eq("facility_id", facility_id)
-            .eq("year", 2023)
-            .single()
-            .execute()
-        )
+    def _generate_mock_pollutants(self, facility_id: str, npri_id: Optional[int] = None) -> dict:
+        """
+        Generate mock pollutants if NPRI data not available
         
-        if response.data:
-            scale = response.data["co2e_tonnes"] / 1000000
-        else:
+        TODO: This should be replaced with actual NPRI API integration
+        once the NPRI service is fully implemented.
+        """
+        # Try to fetch from NPRI service first
+        try:
+            from services.npri_service import get_npri_service
+            npri_service = get_npri_service()
+            
+            npri_data = npri_service.get_facility_pollutants(
+                npri_id=npri_id,
+                year=2023
+            )
+            
+            if npri_data:
+                return npri_data
+        except Exception as e:
+            # If NPRI service fails, continue with mock data
+            pass
+        
+        # Fallback: Generate mock pollutants scaled by emissions
+        # Get facility's latest emissions to scale pollutants
+        try:
+            response = (
+                self.supabase.table("emissions")
+                .select("co2e_tonnes")
+                .eq("facility_id", facility_id)
+                .eq("year", 2023)
+                .limit(1)
+                .execute()
+            )
+            
+            if response.data and len(response.data) > 0:
+                scale = response.data[0]["co2e_tonnes"] / 1000000
+            else:
+                scale = 1
+        except Exception:
+            # If query fails, use default scale
             scale = 1
         
         return {
@@ -363,4 +413,44 @@ class FacilitiesService:
             "pm25": scale * 200,
             "vocs": scale * 150,
         }
+    
+    def get_top_polluters(self, limit: int = 5, year: int = 2023) -> List[Facility]:
+        """Get top polluting facilities by emissions"""
+        # First, get top facility IDs by emissions
+        emissions_response = (
+            self.supabase.table("emissions")
+            .select("facility_id, co2e_tonnes")
+            .eq("year", year)
+            .order("co2e_tonnes", desc=True)
+            .limit(limit)
+            .execute()
+        )
+        
+        if not emissions_response.data:
+            return []
+        
+        # Get facility IDs
+        facility_ids = [row["facility_id"] for row in emissions_response.data]
+        
+        # Fetch full facility data
+        facilities_response = (
+            self.supabase.table("facilities")
+            .select("*")
+            .in_("id", facility_ids)
+            .execute()
+        )
+        
+        if not facilities_response.data:
+            return []
+        
+        # Create a map of facility_id to co2e for sorting
+        co2e_map = {row["facility_id"]: row["co2e_tonnes"] for row in emissions_response.data}
+        
+        # Transform and sort facilities by their emissions
+        facilities = [self._transform_facility(row) for row in facilities_response.data]
+        
+        # Sort by emissions (using co2e_2023 from transformed data)
+        facilities.sort(key=lambda f: f.co2e_2023, reverse=True)
+        
+        return facilities
 

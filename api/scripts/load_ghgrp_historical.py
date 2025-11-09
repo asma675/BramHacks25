@@ -78,6 +78,7 @@ def load_ghgrp_historical(csv_path: str):
         province_col = "Facility Province or Territory / Province ou territoire de l'installation"
         naics_col = "Facility NAICS Code / Code SCIAN de l'installation"
         naics_desc_col = "English Facility NAICS Code Description / Description du code SCIAN de l'installation en anglais"
+        npri_id_col = "Facility NPRI ID / Numéro d'identification de l'INRP"
         
         # Company info
         company_legal_col = "Reporting Company Legal Name / Dénomination sociale de la société déclarante"
@@ -147,6 +148,7 @@ def load_ghgrp_historical(csv_path: str):
                     "naics_code": str(int(row[naics_col])) if pd.notna(row[naics_col]) else "",
                     "naics_description": str(row[naics_desc_col]) if pd.notna(row[naics_desc_col]) else "",
                     "obps_covered": check_obps_status(facility_id),
+                    "npri_id": int(row[npri_id_col]) if pd.notna(row[npri_id_col]) and row[npri_id_col] != '' else None,
                     "company_legal_name": str(row[company_legal_col]) if pd.notna(row[company_legal_col]) else None,
                     "company_trade_name": str(row[company_trade_col]) if pd.notna(row[company_trade_col]) else None,
                     "contact_name": str(row[contact_name_col]) if pd.notna(row[contact_name_col]) else None,
