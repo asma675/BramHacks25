@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { Layer, Source, useMap, Popup } from "react-map-gl/mapbox";
+import { IUCNBatteryIndicator } from "@/components/ui/IUCNBatteryIndicator";
 
 interface ConservedAreasLayerProps {
   visible: boolean;
@@ -41,6 +42,9 @@ export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
         hoverTimeoutRef.current = setTimeout(() => {
           const feature = features[0];
           const coordinates = e.lngLat;
+          
+          // Debug: Log all properties to see what IUCN field exists
+          console.log("🔍 Conserved area properties:", feature.properties);
           
           setPopupInfo({
             longitude: coordinates.lng,
@@ -188,9 +192,12 @@ export function ConservedAreasLayer({ visible }: ConservedAreasLayerProps) {
               <span className="font-medium">Type:</span> {popupInfo.type}
             </p>
             {popupInfo.iucn_category && (
-              <p className="text-xs text-muted-foreground">
-                <span className="font-medium">IUCN Category:</span> {popupInfo.iucn_category}
-              </p>
+              <div>
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-medium">IUCN Category:</span> {popupInfo.iucn_category}
+                </p>
+                <IUCNBatteryIndicator category={popupInfo.iucn_category} />
+              </div>
             )}
           </div>
         </Popup>
